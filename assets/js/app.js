@@ -6,6 +6,9 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hoverless=matchMedia('(hover:none)').matches;
 const pad=n=>String(n).padStart(2,'0');
+const APP_VERSION='02.12.2026 14:42';
+addEventListener('error',e=>{try{const t=document.getElementById('toast');if(t&&e.message&&!/ResizeObserver|Script error/.test(e.message)){t.textContent='שגיאה בדף: '+e.message;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),6000)}}catch(x){}});
+addEventListener('unhandledrejection',e=>{console.error(e.reason)});
 
 /* ---------- icons ---------- */
 const I={
@@ -41,10 +44,12 @@ const CATS=[
  {k:'collab',en:'CollaBHA',he:'שת״פ ממומן',d:'שיתוף פעולה ממומן עם גוף תקשורת מוביל, כמו כנס, מתחם תוכן או פרויקט מיוחד, שיצר באז והשפעה ללקוח.',joint:true},
  {k:'probono',en:'Heart of Gold',he:'פרו בונו. המהלך שנעשה מהלב',d:'מהלך עבור לקוח בהתנדבות. מגישים מהלך שלם, לא אייטם בודד.',joint:false},
  {k:'surprise',en:'Rising Star',he:'ההפתעה של השנה',d:'פרגון לצעירים: פעולה שעשה יועץ או יועצת בחצי השנה הראשונה שלהם במשרד.',joint:false},
- {k:'commendation',en:'צל״ש מחלקתי',he:'הצוותים שעושים את ההבדל',d:'כל מחלקה יכולה להגיש עד שלושה מהלכים (צוות אייל וצוות נוי: עד שניים כל אחד). בהצבעה מוצגים רק הצוותים של המחלקות האחרות.',joint:false,heb:true}
+ {k:'commendation',en:'צל״ש מחלקתי',he:'הצוותים שעושים את ההבדל',d:'כל מחלקה יכולה להגיש עד שלושה מהלכים (צוות אייל וצוות שוק ההון: עד שניים כל אחד). בהצבעה מוצגים רק הצוותים של המחלקות האחרות.',joint:false,heb:true}
 ];
 const CAT=Object.fromEntries(CATS.map(c=>[c.k,c]));
-const DEPTS=['מחלקת צרכנות ומשפיענים','מחלקה ציבורית','מחלקת אסטרטגיה ודיגיטל','מחלקת סושיאל ווידאו','מחלקת אימפקט','מחלקה עסקית','צוות אייל','צוות נוי'];
+const DEPTS=['מחלקת צרכנות ומשפיענים','מחלקה ציבורית','מחלקת אסטרטגיה ודיגיטל','מחלקת סושיאל ווידאו','מחלקת אימפקט','מחלקה עסקית','צוות אייל','צוות שוק ההון'];
+const STAFF_DEPT='מחלקות מטה-כספים-משברים'; // votes only, cannot submit
+const VOTER_DEPTS=[...DEPTS,STAFF_DEPT];
 const PH=["assets/img/ph/1.webp", "assets/img/ph/2.webp", "assets/img/ph/3.webp", "assets/img/ph/4.webp"];
 const HOF_IMG={"סיקס סנסס — גל גדות במסוק דו־מנועי": "assets/img/hof/01.webp", "עמותת אנוש — קמפיין R U OK?": "assets/img/hof/02.webp", "אות זיכרון": "assets/img/hof/03.webp", "כשרות צהר — מתיחת פנים לשפה הגרפית": "assets/img/hof/04.webp", "איגוד נפגעות תקיפה מינית — זמר מפורסם פגע בך?": "assets/img/hof/05.webp", "שטראוס — המהלך שהחזיר לקהילת הצליאק את הביטחון לאכול": "assets/img/hof/06.webp", "שטראוס — השקת קאו פריי": "assets/img/hof/07.webp", "מזרחי טפחות × כלכליסט — כנס מדד הצמיחה": "assets/img/hof/08.webp", "JFNA": "assets/img/hof/09.webp", "לובי המיליון": "assets/img/hof/10.webp", "מטה המילואימניקים": "assets/img/hof/11.webp", "קול החטופות מול התקשורת העולמית": "assets/img/hof/12.webp", "טוטו": "assets/img/hof/13.webp", "מרכזי סיוע לנפגעות תקיפה מינית": "assets/img/hof/14.webp", "ארגון נכי צה״ל — יום ההוקרה לפצועי צה״ל": "assets/img/hof/15.webp", "אבוט — מנכ״ל אבוט שובר את הלינקדאין": "assets/img/hof/16.webp", "מכון אדלר — כך מתמודדים האסירים שהם אבות עם המרחק": "assets/img/hof/17.webp", "רשות העתיקות — מטבעות זהב עתיקים שוברים את הרשת": "assets/img/hof/18.webp", "מגדלי הים התיכון — חתונה בסופר": "assets/img/hof/19.webp", "תנו לחיות לחיות — פרשת הכלבים בחברון": "assets/img/hof/20.webp"};
 const imgsOf=h=>h.imgs&&h.imgs.length?h.imgs.map(src):(HOF_IMG[h.title]?[HOF_IMG[h.title]]:[]);
@@ -82,6 +87,7 @@ function errMsg(e){
   if(c==='weak_pass') return 'הסיסמה קצרה מדי (לפחות 4 תווים).';
   if(c==='missing') return 'חסרים שדות חובה.';
   if(c==='not_rising') return 'ב־Rising Star המהלך צריך להיות מחצי השנה הראשונה של היועץ/ת במשרד.';
+  if(c==='need_sql') return 'השרת עדיין לא מעודכן: צריך להריץ ב־Supabase את קובץ supabase-setup.sql האחרון.';
   if(c==='bad_user') return 'שם משתמש: 3–40 תווים, אותיות באנגלית, ספרות, נקודה, מקף או קו תחתון.';
   if(c==='bad_url') return 'כתובת הלוג צריכה להתחיל ב־https://script.google.com/';
   if(c==='too_long') return 'ההסבר ארוך מ־250 מילים.';
@@ -94,9 +100,9 @@ function errMsg(e){
 const SB_URL='https://ilwldmwstgvosbabknbg.supabase.co', SB_KEY='sb_publishable_8UA2cqer3xBLN75cWw5byA_ubv9oo4y', SB_BUCKET='mmba-images';
 const B={server:false,db:null,assets:null,sb:null,ready:false};
 let sbAdminPass=null,sbCode=null,sbCreds=null;
-function sbErr(e){const m=String((e&&e.message)||'');for(const c of ['bad_code','bad_login','bad_admin','quota','closed','missing','weak_pass'])if(m.includes(c))return {code:c,message:m};if(e&&e.code==='23505')return {code:'dup',message:m};return {code:'net',message:m}}
+function sbErr(e){const m=String((e&&e.message)||'');for(const c of ['bad_code','bad_login','bad_admin','quota','closed','missing','weak_pass','bad_user','bad_url','not_rising','too_long','locked'])if(m.includes(c))return {code:c,message:m};if(e&&e.code==='23505')return {code:'dup',message:m};if(e&&(e.code==='PGRST202'||e.code==='42883'||e.code==='42703'||/Could not find the function|does not exist/i.test(m)))return {code:'need_sql',message:m};return {code:'net',message:m}}
 async function rpc(fn,args){const {data,error}=await B.sb.rpc(fn,args);if(error)throw sbErr(error);return data}
-const mapNom=n=>({deletedAt:n.deleted_at?+n.deleted_at:null,extra:n.extra||{},id:n.id,ts:+n.ts,cat:n.cat,title:n.title,client:n.client,dept:n.dept,joint:n.joint||[],team:n.team||'',desc:n.descr,link:n.link||'',by:n.by_name,status:n.status,imgs:n.imgs||[]});
+const mapNom=n=>({deletedAt:n.deleted_at?+n.deleted_at:null,extra:n.extra||{},id:n.id,ts:+n.ts,cat:n.cat,title:n.title,client:n.client,dept:n.dept,joint:n.joint||[],team:n.team||'',desc:n.descr,link:n.link||'',by:n.by_name,status:n.status,imgs:n.imgs||[],video:n.video||''});
 async function sbLoadPublic(){
   const [s,c,h,n]=await Promise.all([
     B.sb.from('mmba_settings').select('*').eq('id',1).maybeSingle(),
@@ -212,7 +218,7 @@ function bindDrop(zone,input,onFiles){
 /* ---------- username: English first name + last-name initial + gematria of the full name ---------- */
 const GEM={'א':1,'ב':2,'ג':3,'ד':4,'ה':5,'ו':6,'ז':7,'ח':8,'ט':9,'י':10,'כ':20,'ך':20,'ל':30,'מ':40,'ם':40,'נ':50,'ן':50,'ס':60,'ע':70,'פ':80,'ף':80,'צ':90,'ץ':90,'ק':100,'ר':200,'ש':300,'ת':400};
 const gematria=s=>[...s].reduce((t,c)=>t+(GEM[c]||0),0);
-const NAMES=Object.fromEntries(`אביב:aviv,אביגיל:avigail,אביה:aviya,אבי:avi,אביטל:avital,אבישג:avishag,אברהם:avraham,אדם:adam,אדר:adar,אהרון:aharon,אהוד:ehud,אודי:udi,אודיה:odaya,אופיר:ofir,אופק:ofek,אור:or,אורי:ori,אוריה:oriya,אורית:orit,אורן:oren,אורנה:orna,אושרת:osherat,אושר:osher,איה:aya,איל:eyal,אייל:eyal,איילת:ayelet,אילה:ayala,אילן:ilan,אילנה:ilana,אילת:eilat,איתי:itay,איתן:eitan,איתמר:itamar,אלה:ela,אלון:alon,אלונה:alona,אלי:eli,אליאור:elior,אליה:eliya,אליהו:eliyahu,אלירן:eliran,אלכס:alex,אלמוג:almog,אלעד:elad,אלקנה:elkana,אמיר:amir,אמית:amit,אנה:anna,אסף:asaf,אפרת:efrat,אריאל:ariel,אריאלה:ariela,אריה:arye,ארז:erez,אתי:eti,בועז:boaz,בן:ben,בני:beni,בר:bar,ברק:barak,בת:bat,בתיה:batya,גאיה:gaya,גאיל:gail,גבי:gabi,גבריאל:gavriel,גדי:gadi,גיא:guy,גיל:gil,גילה:gila,גילי:gili,גלי:gali,גל:gal,גליה:galya,גלית:galit,גפן:gefen,דביר:dvir,דבורה:dvora,דוד:david,דור:dor,דורית:dorit,דורון:doron,דין:din,דינה:dina,דן:dan,דנה:dana,דני:dani,דניאל:daniel,דניאלה:daniela,דפנה:dafna,דקל:dekel,הדס:hadas,הדר:hadar,הילה:hila,הלל:hillel,ורד:vered,זהבה:zehava,זיו:ziv,חגית:hagit,חובב:hovav,חיים:haim,חן:chen,חנה:hana,חני:hani,טל:tal,טלי:tali,טליה:talya,טובה:tova,יאיר:yair,יהודה:yehuda,יהונתן:yehonatan,יואב:yoav,יובל:yuval,יוגב:yogev,יוסי:yossi,יוסף:yosef,יונתן:yonatan,יעל:yael,יעקב:yaakov,יערה:yaara,יפעת:yifat,יצחק:yitzhak,ירדן:yarden,ירון:yaron,ישי:yishai,כנרת:kineret,כרמל:carmel,כרמית:karmit,לאה:lea,ליאור:lior,ליאת:liat,ליה:lia,לילך:lilach,לימור:limor,לי:li,ליבי:libi,לירון:liron,ליטל:lital,לינוי:linoy,לירז:liraz,מאיה:maya,מאיר:meir,מוטי:moti,מור:mor,מורן:moran,מורית:morit,מיה:mia,מיכאל:michael,מיכל:michal,מירב:merav,מירית:mirit,מלכה:malka,מנחם:menahem,מעיין:maayan,מרים:miriam,משה:moshe,מתן:matan,נגה:noga,נדב:nadav,נוי:noy,נויה:noya,נועה:noa,נועם:noam,נוה:nave,נטע:neta,ניר:nir,נירית:nirit,נעמה:naama,נעמי:naomi,נתן:natan,נתנאל:netanel,סהר:sahar,סיון:sivan,סתיו:stav,ספיר:sapir,עדי:adi,עדן:eden,עדינה:adina,עדית:adit,עומר:omer,עופר:ofer,עוז:oz,עזרא:ezra,עידו:ido,עידן:idan,עינב:inbar,ענבר:inbar,ענבל:inbal,עמית:amit,עמרי:omri,ערן:eran,פזית:pazit,פנינה:pnina,צביקה:tzvika,צחי:tzachi,ציפי:tzipi,קרן:keren,רביד:ravid,רועי:roy,רוני:roni,רונית:ronit,רון:ron,רונן:ronen,רות:ruth,רז:raz,רחל:rachel,רינה:rina,רמי:rami,רן:ran,רעות:reut,רפאל:refael,שגיא:sagi,שגית:sagit,שחר:shahar,שי:shai,שירה:shira,שירן:shiran,שיר:shir,שלומי:shlomi,שלום:shalom,שמואל:shmuel,שמעון:shimon,שני:shani,שקד:shaked,שרה:sara,שרון:sharon,שרית:sarit,תום:tom,תומר:tomer,תמר:tamar,תמי:tami,תהילה:tehila,תחיה:tchiya,גלעד:gilad,אורטל:ortal,עינת:einat,ענת:anat,אסנת:osnat,אפי:efi,יגאל:yigal,יגל:yagel,ליהי:lihi,ליאל:liel,מאי:may,נאוה:nava,נטלי:natali,סיגל:sigal,סיגלית:sigalit,עמוס:amos,עוזי:uzi,צליל:tzlil,קובי:kobi,רותם:rotem,רעיה:raya,שלי:shelly,שמרית:shimrit,תאיר:tair,תמרה:tamara,יוליה:yulia,אלינור:elinor,אלין:elin,הלן:helen,אוהד:ohad,אורי:ori,אסתר:ester,בתאל:batel,גיתית:gitit,דנית:danit,הגר:hagar,זוהר:zohar,חגי:hagai,חנן:hanan,טליה:talya,יעלי:yaeli,כפיר:kfir,ליעד:liad,לירון:liron,מאור:maor,מיטל:meital,מיקה:mika,נגב:negev,נווה:nave,ניצן:nitzan,נעה:noa,סער:saar,עדיאל:adiel,עלמה:alma,עמנואל:emanuel,פלג:peleg,צור:tzur,קורל:koral,רוית:ravit,רוני:roni,רז:raz,רנן:renan,שגב:segev,שון:shon,שחף:shahaf,שלמה:shlomo,שמרית:shimrit,תהל:tahel,תמיר:tamir`.split(',').map(p=>p.split(':')));
+const NAMES=Object.fromEntries(`אביב:aviv,אביגיל:avigail,אביה:aviya,אבי:avi,אביטל:avital,אבישג:avishag,אברהם:avraham,אדם:adam,אדר:adar,אהרון:aharon,אהוד:ehud,אודי:udi,אודיה:odaya,אופיר:ofir,אופק:ofek,אור:or,אורי:ori,אוריה:oriya,אורית:orit,אורן:oren,אורנה:orna,אושרת:osherat,אושר:osher,איה:aya,איל:eyal,אייל:eyal,איילת:ayelet,אילה:ayala,אילן:ilan,אילנה:ilana,אילת:eilat,איתי:itay,איתן:eitan,איתמר:itamar,אלה:ela,אלון:alon,אלונה:alona,אלי:eli,אליאור:elior,אליה:eliya,אליהו:eliyahu,אלירן:eliran,אלכס:alex,אלמוג:almog,אלעד:elad,אלקנה:elkana,אמיר:amir,אמית:amit,אנה:anna,אסף:asaf,אפרת:efrat,אריאל:ariel,אריאלה:ariela,אריה:arye,ארז:erez,אתי:eti,בועז:boaz,בן:ben,בני:beni,בר:bar,ברק:barak,בת:bat,בתיה:batya,גאיה:gaya,גאיל:gail,גבי:gabi,גבריאל:gavriel,גדי:gadi,גיא:guy,גיל:gil,גילה:gila,גילי:gili,גלי:gali,גל:gal,גליה:galya,גלית:galit,גפן:gefen,דביר:dvir,דבורה:dvora,דוד:david,דור:dor,דורית:dorit,דורון:doron,דין:din,דינה:dina,דן:dan,דנה:dana,דני:dani,דניאל:daniel,דניאלה:daniela,דפנה:dafna,דקל:dekel,הדס:hadas,הדר:hadar,הילה:hila,הלל:hillel,ורד:vered,זהבה:zehava,זיו:ziv,חגית:hagit,חובב:hovav,חיים:haim,חן:chen,חנה:hana,חני:hani,טל:tal,טלי:tali,טליה:talya,טובה:tova,יאיר:yair,יהודה:yehuda,יהונתן:yehonatan,יואב:yoav,יובל:yuval,יוגב:yogev,יוסי:yossi,יוסף:yosef,יונתן:yonatan,יעל:yael,יעקב:yaakov,יערה:yaara,יפעת:yifat,יצחק:yitzhak,ירדן:yarden,ירון:yaron,ישי:yishai,כנרת:kineret,כרמל:carmel,כרמית:karmit,לאה:lea,ליאור:lior,ליאת:liat,ליה:lia,לילך:lilach,לימור:limor,לי:li,ליבי:libi,לירון:liron,ליטל:lital,לינוי:linoy,לירז:liraz,מאיה:maya,מאיר:meir,מוטי:moti,מור:mor,מורן:moran,מורית:morit,מיה:mia,מיכאל:michael,מיכל:michal,מירב:merav,מירית:mirit,מלכה:malka,מנחם:menahem,מעיין:maayan,מרים:miriam,משה:moshe,מתן:matan,נגה:noga,נדב:nadav,נוי:noy,נויה:noya,נועה:noa,נועם:noam,נוה:nave,נטע:neta,ניר:nir,נירית:nirit,נעמה:naama,נעמי:naomi,נתן:natan,נתנאל:netanel,סהר:sahar,סיון:sivan,סתיו:stav,ספיר:sapir,עדי:adi,עדן:eden,עדינה:adina,עדית:adit,עומר:omer,עופר:ofer,עוז:oz,עזרא:ezra,עידו:ido,עידן:idan,עינב:inbar,ענבר:inbar,ענבל:inbal,עמית:amit,עמרי:omri,ערן:eran,פזית:pazit,פנינה:pnina,צביקה:tzvika,צחי:tzachi,ציפי:tzipi,קרן:keren,רביד:ravid,רועי:roy,רוני:roni,רונית:ronit,רון:ron,רונן:ronen,רות:ruth,רז:raz,רחל:rachel,רינה:rina,רמי:rami,רן:ran,רעות:reut,רפאל:refael,שגיא:sagi,שגית:sagit,שחר:shahar,שי:shai,שירה:shira,שירן:shiran,שיר:shir,שלומי:shlomi,שלום:shalom,שמואל:shmuel,שמעון:shimon,שני:shani,שקד:shaked,שרה:sara,שרון:sharon,שרית:sarit,תום:tom,תומר:tomer,תמר:tamar,תמי:tami,תהילה:tehila,תחיה:tchiya,גלעד:gilad,אורטל:ortal,עינת:einat,ענת:anat,אסנת:osnat,אפי:efi,יגאל:yigal,יגל:yagel,ליהי:lihi,ליאל:liel,מאי:may,נאוה:nava,נטלי:natali,סיגל:sigal,סיגלית:sigalit,עמוס:amos,עוזי:uzi,צליל:tzlil,קובי:kobi,רותם:rotem,רעיה:raya,שלי:shelly,שמרית:shimrit,תאיר:tair,תמרה:tamara,יוליה:yulia,אלינור:elinor,אלין:elin,הלן:helen,אוהד:ohad,אורי:ori,אסתר:ester,בתאל:batel,גיתית:gitit,דנית:danit,הגר:hagar,זוהר:zohar,חגי:hagai,חנן:hanan,טליה:talya,יעלי:yaeli,כפיר:kfir,ליעד:liad,לירון:liron,מאור:maor,מיטל:meital,מיקה:mika,נגב:negev,נווה:nave,ניצן:nitzan,נעה:noa,סער:saar,עדיאל:adiel,עלמה:alma,עמנואל:emanuel,פלג:peleg,צור:tzur,קורל:koral,רוית:ravit,רוני:roni,רז:raz,רנן:renan,שגב:segev,שון:shon,שחף:shahaf,שלמה:shlomo,שמרית:shimrit,תהל:tahel,תמיר:tamir,סמדר:smadar,איילה:ayala,שהם:shoham,אירנה:irena,יפית:yafit,אוריאן:orian,דריה:daria,ליבי:libi,ליאןאיה:lianaya,נופר:nofar,זך:zach,רביד:ravid,בתאל:batel,מעיין:maayan`.split(',').map(p=>p.split(':')));
 function translit(w){
   w=w.replace(/[^א-ת]/g,'');if(!w)return'';
   if(NAMES[w])return NAMES[w];
@@ -235,7 +241,7 @@ function initialOf(w){
   if(/^[a-z]/i.test(w))return w[0].toLowerCase();
   w=w.replace(/[^א-ת]/g,'');if(!w)return'';
   const c=w[0],n=w[1];
-  if(c==='פ')return(n==='ו'||n==='י')?'f':'p';
+  if(c==='פ')return(n==='ו'||n==='י'||(n==='ר'&&(w[2]==='ו'||w[2]==='י')))?'f':'p';
   return({'א':'a','ב':'b','ג':'g','ד':'d','ה':'h','ו':'v','ז':'z','ח':'h','ט':'t','י':'y','כ':'k','ל':'l','מ':'m','נ':'n','ס':'s','ע':'a','צ':'t','ק':'k','ר':'r','ש':'s','ת':'t'})[c]||'';
 }
 function genUser(full,taken=[]){
@@ -382,13 +388,20 @@ function banners(){
 /* ---------- nomination card (ballot + preview) ---------- */
 const fmtD=d=>{if(!d)return'';const x=new Date(d);return isNaN(x)?d:x.toLocaleDateString('he-IL',{day:'2-digit',month:'2-digit',year:'numeric'})};
 const mediaOf=n=>{const a=[];if(n.video)a.push({t:'v',s:src(n.video)});(n.imgs||[]).forEach(i=>a.push({t:'i',s:src(i)}));return a};
-const mediaMain=m=>m.t==='v'?`<video src="${esc(m.s)}" controls preload="metadata" playsinline></video>`:`<img src="${esc(m.s)}" alt="" loading="lazy">`;
+const mediaMain=m=>m.t==='v'?`<video src="${esc(m.s)}" autoplay muted loop playsinline controls preload="metadata"></video>`:`<img src="${esc(m.s)}" alt="" loading="lazy">`;
+function mediaBlock(n,M){
+  if(!M.length)return `<div class="nc-media"><div class="noimg">${I[n.cat]||I.star}</div></div>`;
+  const hasVid=M[0].t==='v';
+  if(!hasVid&&M.length>1)return `<div class="nc-media nc-slides">${M.map((m,i)=>`<img src="${esc(m.s)}" alt="" class="${i?'':'on'}">`).join('')}<span class="nc-dots" aria-hidden="true">${M.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</span></div>`;
+  return `<div class="nc-media">${mediaMain(M[0])}</div>${hasVid?`<div class="nc-sound"><span>מומלץ להגביר סאונד</span><button type="button" class="nc-unmute" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/></svg><b>הפעלת סאונד</b></button></div>`:''}${M.length>1?`<div class="nc-thumbs">${M.map((m,i)=>`<button type="button" class="nc-thumb${i?'':' on'}" data-t="${m.t}" data-s="${esc(m.s)}" aria-label="מדיה ${i+1}">${m.t==='v'?`<video src="${esc(m.s)}" preload="metadata" muted></video><span class="pl">▶</span>`:`<img src="${esc(m.s)}" alt="" loading="lazy">`}</button>`).join('')}</div>`:''}`;
+}
+function startMedia(root){$$(root+' video[autoplay]').forEach(v=>{v.muted=true;const p=v.play();if(p&&p.catch)p.catch(()=>{})})}
+setInterval(()=>{if(document.hidden)return;$$('.nc-slides').forEach(box=>{const im=[...box.querySelectorAll(':scope>img')];if(im.length<2||!box.isConnected)return;const i=Math.max(0,im.findIndex(x=>x.classList.contains('on'))),j=(i+1)%im.length;im[i].classList.remove('on');im[j].classList.add('on');box.querySelectorAll('.nc-dots i').forEach((d,k)=>d.classList.toggle('on',k===j))})},4000);
 function nomCard(n,o={}){
   const c=CAT[n.cat]||{en:n.cat,he:''},M=mediaOf(n);
   return `<article class="ncard${o.sel?' sel':''}${o.own?' own':''}" data-n="${esc(n.id||'')}" data-c="${esc(n.cat)}">
    <span class="nc-badge">${I.check}</span>
-   <div class="nc-media">${M.length?mediaMain(M[0]):`<div class="noimg">${I[n.cat]||I.star}</div>`}</div>
-   ${M.length>1?`<div class="nc-thumbs">${M.map((m,i)=>`<button type="button" class="nc-thumb${i?'':' on'}" data-t="${m.t}" data-s="${esc(m.s)}" aria-label="מדיה ${i+1}">${m.t==='v'?`<video src="${esc(m.s)}" preload="metadata" muted></video><span class="pl">▶</span>`:`<img src="${esc(m.s)}" alt="" loading="lazy">`}</button>`).join('')}</div>`:''}
+   ${mediaBlock(n,M)}
    <div class="nc-body">
      <span class="nc-cat"${c.heb?HEB_STYLE:''}>${esc(c.en)}</span>
      <h4>${esc(n.title)}</h4>
@@ -403,17 +416,21 @@ function nomCard(n,o={}){
 document.addEventListener('click',e=>{
   if(editing)return;
   const th=e.target.closest('.nc-thumb');
-  if(th){const card=th.closest('.ncard');card.querySelector('.nc-media').innerHTML=mediaMain({t:th.dataset.t,s:th.dataset.s});card.querySelectorAll('.nc-thumb').forEach(x=>x.classList.toggle('on',x===th));return}
+  if(th){const card=th.closest('.ncard');card.querySelector('.nc-media').innerHTML=mediaMain({t:th.dataset.t,s:th.dataset.s});card.querySelectorAll('.nc-thumb').forEach(x=>x.classList.toggle('on',x===th));card.classList.toggle('img-on',th.dataset.t!=='v');const v=card.querySelector('.nc-media video');if(v){v.muted=true;v.play().catch(()=>{});const ub=card.querySelector('.nc-unmute');if(ub){ub.setAttribute('aria-pressed','false');ub.querySelector('b').textContent='הפעלת סאונד'}}return}
+  const um=e.target.closest('.nc-unmute');
+  if(um){const card=um.closest('.ncard'),v=card.querySelector('.nc-media video');if(!v)return;const on=v.muted;
+    $$('.ncard video').forEach(x=>{if(x!==v)x.muted=true});$$('.nc-unmute').forEach(b=>{if(b!==um){b.setAttribute('aria-pressed','false');b.querySelector('b').textContent='הפעלת סאונד'}});
+    v.muted=!on;if(on){v.volume=1;v.play().catch(()=>{})}um.setAttribute('aria-pressed',String(on));um.querySelector('b').textContent=on?'השתקה':'הפעלת סאונד';return}
   const mo=e.target.closest('.nc-more');
   if(mo){const card=mo.closest('.ncard');card.classList.toggle('open');mo.textContent=card.classList.contains('open')?'פחות':'קראו עוד'}
 });
 
 /* ---------- NOMINATE ---------- */
-const deptOpts=sel=>DEPTS.map(d=>`<option${d===sel?' selected':''}>${esc(d)}</option>`).join('');
+const deptOpts=(sel,list=DEPTS)=>list.map(d=>`<option${d===sel?' selected':''}>${esc(d)}</option>`).join('');
 $('#nDept').innerHTML='<option value="">בחירה…</option>'+deptOpts();
 $('#catPick').innerHTML=CATS.map(c=>`<input type="radio" name="ncat" id="nc-${c.k}" value="${c.k}" disabled><label for="nc-${c.k}"><span class="ci">${I[c.k]}</span><span><span class="lat"${c.heb?HEB_STYLE:''}>${esc(c.en)}</span><span style="display:block;font-size:.8rem;color:var(--muted)">${esc(c.he)}</span></span></label>`).join('');
 let taken=[];
-const LIMIT=(cat,dept)=>cat!=='commendation'?1:(dept==='צוות אייל'||dept==='צוות נוי')?2:3;
+const LIMIT=(cat,dept)=>cat!=='commendation'?1:(dept==='צוות אייל'||dept==='צוות שוק ההון')?2:3;
 const usedBy=(cat,dept)=>taken.filter(t=>t.cat===cat&&t.dept===dept).length;
 const isTaken=(cat,dept)=>usedBy(cat,dept)>=LIMIT(cat,dept);
 async function loadTaken(){
@@ -515,6 +532,7 @@ $('#nomForm').addEventListener('submit',async e=>{
   logEvent('הגשת מועמדות',{who:f.by,dept:f.dept,cat:f.cat,details:`${f.title} · לקוח: ${f.client}${f.joint.length?' · שותפה: '+f.joint.join(', '):''}${f.team?' · צוות: '+f.team:''}${f.extra&&f.extra.consultant?' · יועץ/ת: '+f.extra.consultant:''} · ${nomFiles.length} תמונות${nomVideo?' + סרטון':''}`});
   previewUrls.forEach(u=>URL.revokeObjectURL(u));
   previewUrls=[...nomFiles.map(x=>x.url),...(nomVideo?[nomVideo.url]:[])];
+  setTimeout(()=>startMedia('#nomPreview'),50);
   $('#nomPreview').innerHTML=nomCard({...f,imgs:nomFiles.map(x=>x.url),video:nomVideo?nomVideo.url:''},{pick:false});
   $('#nomDoneText').textContent=`"${f.title}" נכנס/ה למרוץ על ${CAT[f.cat].en}. אחרי אישור המנכ״לים המועמדות תעלה לקלפי.`;
   const keepDept=f.dept;
@@ -587,7 +605,7 @@ function renderWizard(dir){
         <span class="mid">${picks[c.k]?'✓ הבחירה נשמרה':any?'בחרו מהלך אחד, או <button type="button" class="linkbtn" id="wzSkip">דלגו</button>':'אין כאן מהלך שאפשר לבחור'}</span>
         <button type="button" class="btn small ${picks[c.k]||!any?'solid':'ghost'}" id="wzNext">${step===CATS.length-1?'לסיכום':'הבא'} <span class="arrow">←</span></button></div></div>`;
   }
-  W.innerHTML=h;observe();
+  W.innerHTML=h;observe();startMedia('#wizard');
 }
 function go(i,dir){step=Math.max(0,Math.min(CATS.length-1,i));wzMode='step';renderWizard(dir);$('#ballot').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}
 function toSummary(){wzMode='summary';renderWizard();$('#ballot').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}
@@ -794,6 +812,7 @@ function renderAdmin(){
   if(!isAdmin())return;
   const L=live(),D=DB.noms.filter(n=>n.deletedAt);
   $('#cNoms').textContent=L.length;$('#cVoters').textContent=DB.voters.length;$('#cHof').textContent=DB.hof.length;
+  $('#appVer').textContent='גרסת האתר: '+APP_VERSION;
   $('#storeBadge').innerHTML=(B.server||B.sb)?'<span class="badge-store srv">מחובר לשרת מאובטח · הנתונים משותפים לכל המשתמשים</span>':'<span class="badge-store loc">מצב תצוגה מקדימה · הנתונים נשמרים בדפדפן זה בלבד</span>';
   const voted=DB.ballots.filter(b=>b.confirmed&&DB.voters.some(v=>v.id===b.id)).length;
   $('#kpis').innerHTML=[['מועמדויות',L.length],['ממתינות לאישור',L.filter(n=>n.status==='pending').length],['מצביעים רשומים',DB.voters.length],['אישרו הצבעה',voted+(DB.voters.length?` <small style="font-size:.9rem;color:var(--muted)">(${Math.round(voted/DB.voters.length*100)}%)</small>`:'')]].map(([l,v])=>`<div class="kpi"><small>${l}</small><b>${v}</b></div>`).join('');
@@ -805,7 +824,7 @@ function renderAdmin(){
   const rows=nomFilt==='deleted'?D:L.filter(n=>nomFilt==='all'||n.status===nomFilt);
   $('#nomRows').innerHTML=rows.length?rows.map(n=>`<tr${n.deletedAt?' class="row-del"':''}><td><span class="lat">${esc((CAT[n.cat]||{}).en||n.cat)}</span></td><td style="min-width:240px"><b>${esc(n.title)}</b><div style="font-size:.82rem;color:var(--dim)">${esc(n.client)}${n.team?' · '+esc(n.team):''}${n.extra&&n.extra.consultant?` · ★ ${esc(n.extra.consultant)} (במשרד מ־${esc(fmtD(n.extra.startDate))}, מהלך ${esc(fmtD(n.extra.actionDate))})`:''}${n.link?` · <a href="${esc(n.link)}" target="_blank" rel="noopener" style="color:var(--gold)">קישור</a>`:''}${n.video?` · <a href="${esc(src(n.video))}" target="_blank" rel="noopener" style="color:var(--gold)">סרטון</a>`:''}</div><div style="font-size:.82rem;color:var(--muted);margin:4px 0 6px;max-width:46ch">${esc(n.desc)}</div>${thumbsHTML(n.imgs)}</td><td>${esc(n.dept)}${n.joint&&n.joint.length?`<div style="font-size:.78rem;color:var(--dim)">+ ${n.joint.map(esc).join(', ')}</div>`:''}</td><td>${esc(n.by)}<div style="font-size:.75rem;color:var(--dim)">${fmtTs(n.ts)}</div></td><td>${n.deletedAt?`<span class="st rejected">נמחקה</span><div style="font-size:.75rem;color:var(--dim);margin-top:4px">${fmtTs(n.deletedAt)}<br>(הייתה ${SL[n.status]})</div>`:`<span class="st ${n.status}">${SL[n.status]}</span>`}</td><td><div class="row-actions">${n.deletedAt?`<button class="icon-btn ok" data-a="restorenom" data-id="${n.id}">שחזור</button>`:`${n.status!=='approved'?`<button class="icon-btn ok" data-a="approve" data-id="${n.id}">אישור</button>`:''}${n.status!=='rejected'?`<button class="icon-btn bad" data-a="reject" data-id="${n.id}">דחייה</button>`:''}<button class="icon-btn bad" data-a="delnom" data-id="${n.id}">מחיקה</button>`}</div></td></tr>`).join(''):`<tr><td colspan="6"><div class="empty" style="border:0">${nomFilt==='deleted'?'לא נמחקו מועמדויות.':'אין מועמדויות בסינון הזה.'}</div></td></tr>`;
   $('#delNote').hidden=nomFilt!=='deleted';
-  if(!$('#vfDept').options.length){$('#vfDept').innerHTML=deptOpts();$('#hfDept').innerHTML=deptOpts()}
+  if(!$('#vfDept').options.length){$('#vfDept').innerHTML=deptOpts('',VOTER_DEPTS);$('#hfDept').innerHTML=deptOpts()}
   // voters
   const bmap=Object.fromEntries(DB.ballots.map(b=>[b.id,b])),nmap=Object.fromEntries(DB.noms.map(n=>[n.id,n]));
   const dur=ms=>{const m=Math.round(ms/60000);return m<1?'פחות מדקה':m<60?`${m} דק׳`:`${Math.floor(m/60)} ש׳ ${m%60} דק׳`};
@@ -946,11 +965,65 @@ $('#resetWrap').addEventListener('click',async e=>{
   $('#resetWrap').innerHTML='<button class="btn small red" id="sReset" type="button">איפוס</button>';renderAdmin();
 });
 
+
+/* ---------- full backup: one ZIP with all data (JSON), a nominations table (CSV) and every image/video ---------- */
+function saveBlob(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+function loadJSZip(){return window.JSZip?Promise.resolve(window.JSZip):new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';sc.onload=()=>res(window.JSZip);sc.onerror=()=>rej({code:'net'});document.head.appendChild(sc)})}
+function backupData(){
+  const {voters,...rest}=DB;
+  return {site:'ממב״א 2026',exportedAt:new Date().toISOString(),version:APP_VERSION,
+    counts:{nominations:DB.noms.filter(n=>!n.deletedAt).length,deleted:DB.noms.filter(n=>n.deletedAt).length,voters:DB.voters.length,ballots:DB.ballots.length,confirmedBallots:DB.ballots.filter(b=>b.confirmed).length,hallOfFame:DB.hof.length},
+    settings:rest.settings,content:rest.content,history:rest.history,nominations:rest.noms,ballots:rest.ballots,hallOfFame:rest.hof,
+    voters:voters.map(({salt,hash,...v})=>v)};
+}
+const csvCell=v=>{v=String(v==null?'':v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function nomsCSV(){
+  const head=['מזהה','קטגוריה','מהלך','לקוח','מחלקה','מחלקה שותפה','צוות','מגיש/ה','תאריך הגשה','סטטוס','נמחקה','הסבר','קישור','סרטון','תמונות','יועץ/ת (Rising Star)','תחילת עבודה','תאריך המהלך'];
+  const rows=DB.noms.map(n=>[n.id,(CAT[n.cat]||{}).en||n.cat,n.title,n.client,n.dept,(n.joint||[]).join(' | '),n.team,n.by,fmtTs(n.ts),SL[n.status]||n.status,n.deletedAt?fmtTs(n.deletedAt):'',n.desc,n.link,n.video?src(n.video):'',(n.imgs||[]).map(src).join(' | '),(n.extra||{}).consultant||'',(n.extra||{}).startDate||'',(n.extra||{}).actionDate||'']);
+  return '﻿'+[head,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');
+}
+function votersCSV(){
+  const bmap=Object.fromEntries(DB.ballots.map(b=>[b.id,b])),nmap=Object.fromEntries(DB.noms.map(n=>[n.id,n]));
+  const head=['שם','שם משתמש','מחלקה','תפקיד','סטטוס הצבעה','התחיל','אישר',...CATS.map(c=>c.en)];
+  const rows=DB.voters.map(v=>{const b=bmap[v.id]||{};return [v.name,v.user,v.dept,v.role==='ceo'?'מנכ״ל/ית':'עובד/ת',!bmap[v.id]?'לא הצביע/ה':b.confirmed?'אישר/ה':'בתהליך',fmtTs(b.startedAt),fmtTs(b.confirmedAt),...CATS.map(c=>{const id=(b.picks||{})[c.k];return id?((nmap[id]||{}).title||id):''})]});
+  return '﻿'+[head,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');
+}
+const safeName=s=>String(s||'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'').replace(/\s+/g,' ').trim().slice(0,60)||'ללא-שם';
+async function fullBackup(){
+  if(B.server){toast('הורדת קבצים זמינה באתר עצמו (ב־GitHub). בתצוגה המקדימה הדפדפן חוסם הורדות.');return}
+  const bar=$('#pdfReady'),msg=$('#pdfMsg'),go=$('#pdfGo');
+  bar.hidden=false;go.hidden=true;msg.textContent='מכינים גיבוי: מרעננים נתונים מהשרת…';
+  try{
+    if(B.sb)await sbSync();
+    const JSZip=await loadJSZip();const zip=new JSZip();const stamp=new Date().toLocaleString('sv-SE',{timeZone:'Asia/Jerusalem'}).slice(0,16).replace(/[: ]/g,'-');
+    zip.file('backup.json',JSON.stringify(backupData(),null,2));
+    zip.file('nominations.csv',nomsCSV());zip.file('voters-and-votes.csv',votersCSV());
+    zip.file('README.txt','גיבוי ממב״א 2026 · '+new Date().toLocaleString('he-IL')+'\r\nbackup.json – כל הנתונים (מועמדויות כולל שנמחקו, מצביעים בלי סיסמאות, הצבעות, היכל התהילה, טקסטים והגדרות).\r\nnominations.csv – טבלת המועמדויות לפתיחה באקסל.\r\nvoters-and-votes.csv – המצביעים והבחירות שלהם.\r\nmedia/ – כל התמונות והסרטונים של ההגשות, בתיקייה לכל מועמדות.\r\nhall-of-fame/ – תמונות שהועלו להיכל התהילה.\r\n');
+    const jobs=[];
+    DB.noms.forEach(n=>{const dir=`media/${safeName((CAT[n.cat]||{}).en||n.cat)}/${safeName(n.title)}${n.deletedAt?' (נמחקה)':''} - ${String(n.id).slice(0,6)}`;(n.imgs||[]).forEach((r,i)=>jobs.push([src(r),`${dir}/image-${i+1}`]));if(n.video)jobs.push([src(n.video),`${dir}/video`])});
+    DB.hof.forEach(h=>(h.imgs||[]).forEach((r,i)=>jobs.push([src(r),`hall-of-fame/${h.year} - ${safeName(h.title)}/image-${i+1}`])));
+    let done=0,failed=[];
+    for(const [url,path] of jobs){
+      msg.textContent=`מורידים קבצים לגיבוי: ${done+1} מתוך ${jobs.length}…`;
+      try{const r=await fetch(url);if(!r.ok)throw 0;const bl=await r.blob();const ext=(bl.type.split('/')[1]||'bin').replace('jpeg','jpg').replace('quicktime','mov').split(';')[0];zip.file(`${path}.${ext}`,bl)}catch(e){failed.push(url)}
+      done++;
+    }
+    if(failed.length)zip.file('missing-files.txt',failed.join('\r\n'));
+    msg.textContent='אורזים את קובץ הגיבוי…';
+    const blob=await zip.generateAsync({type:'blob',compression:'STORE'});
+    saveBlob(`mmba-backup-${stamp}.zip`,blob);
+    logEvent('גיבוי מלא',{who:'מנהל',details:`${DB.noms.length} מועמדויות · ${DB.voters.length} מצביעים · ${jobs.length-failed.length} קבצים${failed.length?' · '+failed.length+' לא ירדו':''}`});
+    msg.textContent=failed.length?`הגיבוי ירד. ${failed.length} קבצים לא ירדו (רשימה בקובץ missing-files.txt).`:`הגיבוי ירד: ${DB.noms.length} מועמדויות, ${DB.voters.length} מצביעים ו־${jobs.length} קבצים.`;
+  }catch(e){console.error(e);msg.textContent='הגיבוי נכשל. בדקו את החיבור ונסו שוב.'}
+  setTimeout(()=>{go.hidden=false},0);
+}
+$$('.backup-btn').forEach(b=>b.addEventListener('click',fullBackup));
+
 /* ---------- PDF export of all nominations (browser print → Save as PDF) ---------- */
 async function exportPDF(){
   if(B.server){toast('ייצוא PDF זמין באתר עצמו (ב־GitHub). בתצוגה המקדימה הדפדפן חוסם הדפסה.');return}
   const L=live(),D=DB.noms.filter(n=>n.deletedAt);
-  if(!L.length&&!D.length){toast('אין עדיין מועמדויות לייצוא');return}
+  if(!L.length&&!D.length){const t=$('#toast');t.textContent='עדיין אין מועמדויות לייצוא. הכפתור יפיק דוח מהרגע שתוגש המועמדות הראשונה.';t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),6000);return}
   const card=n=>`<article class="pn">
     <div class="pn-txt">
       <div class="pn-top"><b>${esc(n.title)}</b><span class="pn-st ${n.deletedAt?'del':n.status}">${n.deletedAt?'נמחקה':SL[n.status]}</span></div>
@@ -965,13 +1038,16 @@ async function exportPDF(){
   const count=st=>L.filter(n=>n.status===st).length;
   $('#printArea').innerHTML=`<header class="ph"><img src="${$('.brand img').src}" alt=""><div><b>ממב״א 2026 · דוח מועמדויות</b><span>הופק ב־${fmtTs(Date.now())} · ${L.length} מועמדויות (${count('approved')} מאושרות, ${count('pending')} ממתינות, ${count('rejected')} נדחו)${D.length?` · ${D.length} נמחקו`:''}</span></div></header>
     ${section(L)}${D.length?`<h1 class="pd">מועמדויות שנמחקו</h1>${section(D)}`:''}`;
-  toast('מכינים את הקובץ…');
-  await Promise.all([...$$('#printArea img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r;setTimeout(r,10000)})));
   logEvent('ייצוא מועמדויות ל־PDF',{who:'מנהל',details:`${L.length} מועמדויות${D.length?' + '+D.length+' שנמחקו':''}`});
-  const t0=document.title;document.title=`ממב״א 2026 – מועמדויות – ${new Date().toLocaleDateString('he-IL').replace(/\./g,'-')}`;
-  window.print();
-  setTimeout(()=>{document.title=t0},1000);
+  const doPrint=()=>{$('#pdfReady').hidden=true;const t0=document.title;document.title=`ממב״א 2026 – מועמדויות – ${new Date().toLocaleDateString('he-IL').replace(/\./g,'-')}`;window.print();setTimeout(()=>{document.title=t0},1000)};
+  const pending=[...$$('#printArea img')].filter(i=>!i.complete);
+  // print straight from the click when nothing is still loading (browsers like Safari block delayed print)
+  if(!pending.length){doPrint();return}
+  $('#pdfReady').hidden=false;$('#pdfGo').hidden=false;$('#pdfGo').disabled=true;$('#pdfMsg').textContent=`מכינים את הדוח: טוענים ${pending.length} תמונות…`;
+  await Promise.all(pending.map(i=>new Promise(r=>{i.addEventListener('load',r,{once:true});i.addEventListener('error',r,{once:true});setTimeout(r,12000)})));
+  $('#pdfMsg').textContent='הדוח מוכן.';$('#pdfGo').disabled=false;$('#pdfGo').onclick=doPrint;$('#pdfGo').focus();
 }
+$('#pdfClose').addEventListener('click',()=>{$('#pdfReady').hidden=true;$('#pdfGo').hidden=false;$('#printArea').innerHTML=''});
 $$('.pdf-btn').forEach(b=>b.addEventListener('click',exportPDF));
 addEventListener('afterprint',()=>{$('#printArea').innerHTML=''});
 

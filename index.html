@@ -758,6 +758,23 @@ tr.row-del td{opacity:.72}
   #printArea .pn-imgs img{width:62px;height:46px;object-fit:cover;border-radius:3px;border:1px solid #ddd}
 }
 
+.app-ver{font-size:.78rem;color:var(--dim);margin-right:8px;font-variant-numeric:tabular-nums}
+.pdf-ready{position:fixed;bottom:max(24px,env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:96;display:flex;gap:10px;align-items:center;padding:10px 10px 10px 18px;border-radius:99px;background:rgba(20,18,14,.96);border:1px solid var(--gold);box-shadow:0 24px 60px rgba(0,0,0,.6);max-width:calc(100% - 24px);flex-wrap:wrap;justify-content:center}
+.pdf-ready span{color:var(--muted);font-size:.92rem;padding-inline:8px}
+
+/* ---------- voting media ---------- */
+.nc-slides>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.06);transition:opacity .55s ease,transform 4.6s linear}
+.nc-slides>img.on{opacity:1;transform:scale(1)}
+.nc-dots{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:2}
+.nc-dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.4);transition:background .3s,width .3s}
+.nc-dots i.on{background:var(--gold-hi);width:16px;border-radius:4px}
+.nc-sound{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px 0;font-size:.78rem;color:var(--dim)}
+.ncard.img-on .nc-sound{display:none}
+.nc-unmute{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(201,163,90,.45);background:transparent;color:var(--gold-hi);border-radius:99px;padding:4px 10px;font-size:.78rem;cursor:pointer;transition:background .25s,color .25s}
+.nc-unmute svg{width:15px;height:15px}
+.nc-unmute b{font-weight:700}
+.nc-unmute:hover,.nc-unmute[aria-pressed="true"]{background:var(--gold);color:var(--ink)}
+
 /* ---------- responsive ---------- */
 @media (max-width:1020px){
   .links{display:none}
@@ -820,6 +837,7 @@ tr.row-del td{opacity:.72}
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="printArea" aria-hidden="true"></div>
+<div class="pdf-ready" id="pdfReady" hidden role="dialog" aria-label="ייצוא ל־PDF"><span id="pdfMsg">מכינים את הדוח…</span><button class="btn small solid" id="pdfGo" type="button">שמירה כ־PDF</button><button class="btn small ghost" id="pdfClose" type="button">ביטול</button></div>
 <div class="edit-top" id="editTop" hidden></div>
 <div class="edit-bar" id="editBar" hidden>
   <span id="ebStatus">מצב עריכה · לחצו על טקסט כדי לשנות</span>
@@ -1008,7 +1026,7 @@ tr.row-del td{opacity:.72}
     <div class="wrap">
       <div class="cats" id="allCats"></div>
       <div class="rules">
-        <div class="rule rv"><b>אחת לכל קטגוריה</b><p>מחלקה או צוות עצמאי מגישים מועמדות אחת בכל קטגוריה. בצל״ש: עד שלושה מהלכים (צוות אייל וצוות נוי: עד שניים).</p></div>
+        <div class="rule rv"><b>אחת לכל קטגוריה</b><p>מחלקה או צוות עצמאי מגישים מועמדות אחת בכל קטגוריה. בצל״ש: עד שלושה מהלכים (צוות אייל וצוות שוק ההון: עד שניים).</p></div>
         <div class="rule rv"><b>עד 250 מילים</b><p>הסבר על המהלך, ולצדו הוויזואליה: תמונות, סרטון וקישור.</p></div>
         <div class="rule rv"><b>הגשה משותפת</b><p>ב־BHAwood, SWAG, smART, CombiBHA ו־CollaBHA. ההגשה נספרת רק במכסה של המחלקה המגישה.</p></div>
         <div class="rule rv"><b>אישור לפני הצבעה</b><p>רק מועמדויות מאושרות עולות לקלפי.</p></div>
@@ -1182,7 +1200,7 @@ tr.row-del td{opacity:.72}
   <section class="sec" style="padding-top:10px">
     <div class="wrap rules-page">
       <article class="rcard rv"><span class="rnum">I</span><h2>הגשת מועמדויות</h2>
-        <ul><li>כל מחלקה מגישה מועמדות אחת בלבד לכל פרס. בצל״ש מחלקתי: עד שלושה מהלכים לכל מחלקה, ולצוות אייל ולצוות נוי עד שניים לכל צוות.</li><li>ההגשה כוללת שני חלקים: ההסבר על המהלך (עד 250 מילים) והוויזואליה (אייטם, פוסט או שלט חוצות).</li><li>ההגשות פתוחות מ־<b>16.11</b> עד <b>03.12</b>, כאן באתר, בעמוד <a href="#nominate" style="color:var(--gold-hi)">הגשת מועמדות</a>.</li></ul></article>
+        <ul><li>כל מחלקה מגישה מועמדות אחת בלבד לכל פרס. בצל״ש מחלקתי: עד שלושה מהלכים לכל מחלקה, ולצוות אייל ולצוות שוק ההון עד שניים לכל צוות.</li><li>ההגשה כוללת שני חלקים: ההסבר על המהלך (עד 250 מילים) והוויזואליה (אייטם, פוסט או שלט חוצות).</li><li>ההגשות פתוחות מ־<b>16.11</b> עד <b>03.12</b>, כאן באתר, בעמוד <a href="#nominate" style="color:var(--gold-hi)">הגשת מועמדות</a>.</li></ul></article>
       <article class="rcard rv"><span class="rnum">II</span><h2>פרסים משותפים</h2>
         <p>בקטגוריות <span class="lat">BHAwood</span>, <span class="lat">SWAG Award</span>, <span class="lat">smART</span>, <span class="lat">CombiBHA</span> ו־<span class="lat">CollaBHA</span> אפשר להגיש מועמדות משותפת לשתי מחלקות, בהתאם לאופי השירותים (צפויה חזרה של המחלקות עם השירותים המשלימים). ההגשה נספרת במכסה של המחלקה המגישה בלבד, ולא של המחלקה השותפה.</p>
         <p class="ex">לדוגמה: מהלך וידאו של מחלקת הווידאו והמחלקה העסקית, או שיתוף פעולה בין מחלקת המשפיענים למחלקת האימפקט.</p></article>
@@ -1274,12 +1292,12 @@ tr.row-del td{opacity:.72}
         </nav>
         <div>
           <div class="apane on" id="p-overview">
-            <h2>סקירה</h2><p class="sub">תמונת מצב של ממב״א 2026.</p><div id="storeBadge"></div>
+            <h2>סקירה</h2><p class="sub">תמונת מצב של ממב״א 2026. <span id="appVer" class="app-ver"></span></p><div id="storeBadge"></div>
             <div class="kpis" id="kpis"></div>
             <div class="res-cat"><h3 style="font-family:var(--heb);font-style:normal;direction:rtl">מועמדויות לפי קטגוריה</h3><div id="ovCats" style="margin-top:14px"></div></div>
           </div>
           <div class="apane" id="p-noms">
-            <div class="pane-head"><div><h2>מועמדויות</h2><p class="sub">אשרו מועמדויות כדי שיופיעו בקלפי. מחיקה מעבירה לארכיון "נמחקו", ומשם אפשר לשחזר.</p></div><button class="btn small solid pdf-btn" type="button">ייצוא המועמדויות ל־PDF</button></div>
+            <div class="pane-head"><div><h2>מועמדויות</h2><p class="sub">אשרו מועמדויות כדי שיופיעו בקלפי. מחיקה מעבירה לארכיון "נמחקו", ומשם אפשר לשחזר.</p></div><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small ghost backup-btn" type="button">גיבוי מלא</button><button class="btn small solid pdf-btn" type="button">ייצוא המועמדויות ל־PDF</button></span></div>
             <div class="hall-ctrl" style="margin-bottom:16px"><div class="tabs" id="nomFilter"></div></div>
             <p class="note" id="delNote" hidden style="margin:-6px 0 14px">מועמדויות שנמחקו לא מופיעות בקלפי ולא נספרות במכסה של המחלקה. התמונות והפרטים שלהן נשמרים כאן.</p>
             <div class="tbl-wrap"><table><thead><tr><th>קטגוריה</th><th>מהלך</th><th>מחלקה</th><th>מגיש/ה</th><th>סטטוס</th><th></th></tr></thead><tbody id="nomRows"></tbody></table></div>
@@ -1327,6 +1345,7 @@ tr.row-del td{opacity:.72}
             <div class="switch-row"><div><b>הגשת מועמדויות פתוחה</b><small>כניסה עם קוד ההגשה הכללי</small></div><label class="switch"><input type="checkbox" id="sSub" aria-label="הגשות פתוחות"><i></i></label></div>
             <div class="switch-row"><div><b>הקלפי פתוחה</b><small>עובדים יכולים להיכנס ולהצביע</small></div><label class="switch"><input type="checkbox" id="sVote" aria-label="הצבעה פתוחה"><i></i></label></div>
             <div class="switch-row"><div><b>אבטחה</b><small>סיסמאות המצביעים נשמרות מגובבות (PBKDF2) ולא כטקסט. התקשורת עם השרת מוצפנת (HTTPS).</small></div></div>
+            <div class="switch-row backup-row"><div><b>גיבוי מלא</b><small>קובץ ZIP אחד עם כל הנתונים (כולל מועמדויות שנמחקו, מצביעים והצבעות), טבלאות לאקסל וכל התמונות והסרטונים. הסיסמאות לא נכללות.</small></div><button class="btn small solid backup-btn" type="button">הורדת גיבוי</button></div>
             <div class="switch-row"><div><b>ייצוא המועמדויות ל־PDF</b><small>כל המועמדויות לפי קטגוריה, עם פרטים ותמונות, וכולל אלה שנמחקו. בחלון ההדפסה בוחרים "שמירה כ־PDF".</small></div><button class="btn small solid pdf-btn" type="button">ייצוא ל־PDF</button></div>
             <div class="switch-row log-row"><div style="flex:1;min-width:0"><b>לוג פעולות ל־Google Sheets</b> <span class="log-state" id="logState">לא מחובר</span><small style="display:block">כל הגשה, הצבעה ופעולת ניהול נרשמת כשורה בגיליון. ההוראות להקמה נמצאות בקובץ שקיבלתם.</small>
               <div class="log-fields"><input type="url" id="logUrl" dir="ltr" placeholder="https://script.google.com/macros/s/…/exec" aria-label="כתובת ה־Web App"><input type="text" id="logToken" dir="ltr" placeholder="קוד סודי (TOKEN)" aria-label="קוד סודי"><button class="btn small solid" id="logSave" type="button">שמירה</button><button class="btn small ghost" id="logTest" type="button">שליחת שורת בדיקה</button></div></div></div>
@@ -1352,8 +1371,8 @@ tr.row-del td{opacity:.72}
   </div>
 </footer>
 
-<script src="assets/js/supabase.js" defer></script>
-<script src="assets/js/app.js" defer></script>
+<script src="assets/js/supabase.js?v=2.118.0" defer></script>
+<script src="assets/js/app.js?v=a13ad8daf3" defer></script>
 
 </body>
 </html>
