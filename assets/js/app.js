@@ -6,7 +6,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hoverless=matchMedia('(hover:none)').matches;
 const pad=n=>String(n).padStart(2,'0');
-const APP_VERSION='03.12.2026 13:04';
+const APP_VERSION='03.12.2026 15:12';
 addEventListener('error',e=>{try{const t=document.getElementById('toast');if(t&&e.message&&!/ResizeObserver|Script error/.test(e.message)){t.textContent='שגיאה בדף: '+e.message;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),6000)}}catch(x){}});
 addEventListener('unhandledrejection',e=>{console.error(e.reason)});
 
@@ -35,7 +35,7 @@ const CATS=[
  {k:'golden',en:'Golden MMBA',he:'המהלך הגדול של השנה',d:'מהלך סוחף ובעל משמעות, שהגיע לפלטפורמות הגדולות והמובילות.',joint:false,wide:true},
  {k:'creative',en:'Lord of Creativity',he:'המוח היצירתי שמאחורי המהלך',d:'רעיון מקורי או פיצוח יצירתי שהפכו את התוצר למה שהוא.',joint:false},
  {k:'diamond',en:'Diamond Kapa',he:'האייטם הבודד של השנה',d:'כתבה אחת. אייטם אחד. לא אוסף ולא מהלך מרובה תוצרים.',joint:false},
- {k:'strategic',en:'Strategic',he:'המהלך ששינה את כללי המשחק',d:'שינוי אמיתי בשוק, בחברה או באקו־סיסטם, שהשיג את יעדי הלקוח דרך התקשורת.',joint:false},
+ {k:'strategic',en:'Strategic',he:'המהלך ששינה את כללי המשחק',d:'שינוי אמיתי בשוק, בחברה או באקו־סיסטם, שהשיג את יעדי הלקוח דרך התקשורת.',joint:true},
  {k:'social',en:'Social Move',he:'המהלך שהשאיר חותם ברשת',d:'הקפיץ צפיות, יצר אינטראקציות, העלה עוקבים.',joint:false},
  {k:'film',en:'BHAwood',he:'הסרט המצטיין',d:'סרט, סרטון או קמפיין וידאו שהמשרד הוביל, ובלט ברעיון, בביצוע ובהשפעה.',joint:true},
  {k:'swag',en:'SWAG Award',he:'הכי נכון. הכי בסטייל.',d:'המהלך המגניב והנכון ביותר בתחום המשפיענים או הווידאו.',joint:true},
