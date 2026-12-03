@@ -6,7 +6,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hoverless=matchMedia('(hover:none)').matches;
 const pad=n=>String(n).padStart(2,'0');
-const APP_VERSION='02.12.2026 14:42';
+const APP_VERSION='03.12.2026 13:04';
 addEventListener('error',e=>{try{const t=document.getElementById('toast');if(t&&e.message&&!/ResizeObserver|Script error/.test(e.message)){t.textContent='שגיאה בדף: '+e.message;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),6000)}}catch(x){}});
 addEventListener('unhandledrejection',e=>{console.error(e.reason)});
 
@@ -102,13 +102,14 @@ const B={server:false,db:null,assets:null,sb:null,ready:false};
 let sbAdminPass=null,sbCode=null,sbCreds=null;
 function sbErr(e){const m=String((e&&e.message)||'');for(const c of ['bad_code','bad_login','bad_admin','quota','closed','missing','weak_pass','bad_user','bad_url','not_rising','too_long','locked'])if(m.includes(c))return {code:c,message:m};if(e&&e.code==='23505')return {code:'dup',message:m};if(e&&(e.code==='PGRST202'||e.code==='42883'||e.code==='42703'||/Could not find the function|does not exist/i.test(m)))return {code:'need_sql',message:m};return {code:'net',message:m}}
 async function rpc(fn,args){const {data,error}=await B.sb.rpc(fn,args);if(error)throw sbErr(error);return data}
-const mapNom=n=>({deletedAt:n.deleted_at?+n.deleted_at:null,extra:n.extra||{},id:n.id,ts:+n.ts,cat:n.cat,title:n.title,client:n.client,dept:n.dept,joint:n.joint||[],team:n.team||'',desc:n.descr,link:n.link||'',by:n.by_name,status:n.status,imgs:n.imgs||[],video:n.video||''});
+const mapNom=n=>({deletedAt:n.deleted_at?+n.deleted_at:null,extra:n.extra||{},id:n.id,ts:+n.ts,cat:n.cat,title:n.title,client:n.client,dept:n.dept,joint:n.joint||[],team:n.team||'',desc:n.descr,link:n.link||'',by:n.by_name,status:n.status,imgs:n.imgs||[],video:n.video||'',edits:n.edits||[]});
+const NOM_COLS='id,ts,cat,title,client,dept,joint,team,descr,link,status,imgs,video,extra,deleted_at';
 async function sbLoadPublic(){
   const [s,c,h,n]=await Promise.all([
     B.sb.from('mmba_settings').select('*').eq('id',1).maybeSingle(),
     B.sb.from('mmba_content').select('*').eq('id',1).maybeSingle(),
     B.sb.from('mmba_hof').select('*').order('year',{ascending:false}).order('ord',{ascending:true}),
-    B.sb.from('mmba_noms').select('*').order('ts',{ascending:false})]);
+    B.sb.from('mmba_noms').select(NOM_COLS).order('ts',{ascending:false})]);
   for(const r of [s,c,h,n])if(r.error)throw sbErr(r.error);
   DB.settings={subOpen:s.data?s.data.sub_open:true,voteOpen:s.data?s.data.vote_open:true,logUrl:s.data?s.data.log_url||'':'',logToken:s.data?s.data.log_token||'':''};
   DB.content={texts:(c.data&&c.data.texts)||{},ts:c.data?+c.data.ts:0};
@@ -406,7 +407,7 @@ function nomCard(n,o={}){
      <span class="nc-cat"${c.heb?HEB_STYLE:''}>${esc(c.en)}</span>
      <h4>${esc(n.title)}</h4>
      <div class="nc-meta"><span class="dep">${esc(n.team?n.team+' · ':'')}${esc(n.dept)}${(n.joint||[]).length?' + '+esc(n.joint.join(', ')):''}</span><span>· ${esc(n.client)}</span></div>
-     ${n.cat==='surprise'&&n.extra&&n.extra.consultant?`<div class="nc-rise">★ ${esc(n.extra.consultant)} · במשרד מ־${esc(fmtD(n.extra.startDate))}</div>`:''}
+     ${n.cat==='surprise'&&n.extra&&n.extra.consultant?`<div class="nc-rise">★ ${esc(n.extra.consultant)} · במשרד מ־${esc(fmtD(n.extra.startDate))}${n.extra.actionDate?` · המהלך ב־${esc(fmtD(n.extra.actionDate))}`:''}</div>`:''}
      <p class="nc-desc">${esc(n.desc)}</p>
      ${(n.desc||'').length>170?'<button type="button" class="nc-more">קראו עוד</button>':''}
      ${n.link?`<a class="nc-link" href="${esc(n.link)}" target="_blank" rel="noopener">לצפייה בתוצר ↗</a>`:''}
@@ -585,6 +586,7 @@ $('#voteGateForm').addEventListener('submit',async e=>{
 function progress(){const n=CATS.filter(c=>picks[c.k]).length;$('#vProg').textContent=`${n} מתוך ${CATS.length} קטגוריות נבחרו`;$('#vBar').style.width=(n/CATS.length*100)+'%'}
 function renderStepper(){
   $('#stepper').innerHTML=CATS.map((c,i)=>`<button type="button" class="stp${wzMode==='step'&&i===step?' on':''}${picks[c.k]?' done':''}" data-s="${i}"><i></i><span${c.heb?HEB_STYLE:''}>${esc(c.en)}</span></button>`).join('')+`<button type="button" class="stp${wzMode==='summary'?' on':''}" data-s="sum"><i></i><span style="font-family:var(--heb);letter-spacing:0">סיכום</span></button>`;
+  const st=$('#stepper'),on=st&&st.querySelector('.stp.on');if(on){const r=on.getBoundingClientRect(),sr=st.getBoundingClientRect();st.scrollBy({left:(r.left+r.width/2)-(sr.left+sr.width/2),behavior:reduce?'auto':'smooth'})}
 }
 function summaryRows(editable){
   return CATS.map((c,i)=>{const n=DB.noms.find(x=>x.id===picks[c.k]);const im=n&&(n.imgs||[])[0];
@@ -805,9 +807,76 @@ $('#admNav').addEventListener('click',e=>{
   renderAdmin();
 });
 let nomFilt='all',editUserId=null;
+const editsHTML=n=>{const E=n.edits||[];if(!E.length)return'';const o=E[0];
+  return `<details class="nom-edits"><summary>נערכה ע״י המנהל (${E.length}) · הצגת הנוסח המקורי</summary><div><b>קטגוריה:</b> ${esc((CAT[o.cat]||{}).en||o.cat)}<br><b>מהלך:</b> ${esc(o.title)}<br><b>לקוח:</b> ${esc(o.client)}${o.team?`<br><b>צוות:</b> ${esc(o.team)}`:''}<br><b>הסבר:</b> ${esc(o.desc)}${o.link?`<br><b>קישור:</b> ${esc(o.link)}`:''}${o.extra&&o.extra.consultant?`<br><b>יועץ/ת:</b> ${esc(o.extra.consultant)} · ${esc(fmtD(o.extra.startDate))} · ${esc(fmtD(o.extra.actionDate))}`:''}<br><small>נשמר ב־${fmtTs(o.ts)}</small></div></details>`};
+let editNomId=null;
+function openNomEdit(n){
+  editNomId=n.id;const x=n.extra||{};
+  const picked=DB.ballots.filter(b=>(b.picks||{})[n.cat]===n.id).length;
+  let m=$('#nomEdit');if(!m){m=document.createElement('div');m.id='nomEdit';m.className='modal';document.body.appendChild(m)}
+  m.innerHTML=`<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="neTitle"><button type="button" class="modal-x" data-ne="close" aria-label="סגירה">✕</button>
+   <h2 id="neTitle">עריכת מועמדות</h2><p class="sub">${esc(n.dept)}${(n.joint||[]).length?' + '+n.joint.map(esc).join(', '):''} · הוגשה ע״י ${esc(n.by||'')} · ${fmtTs(n.ts)}</p>
+   <form id="neForm" autocomplete="off" novalidate>
+    <div class="field"><label for="neCat">קטגוריה</label><select id="neCat">${CATS.map(c=>`<option value="${c.k}"${c.k===n.cat?' selected':''}>${esc(c.en)} · ${esc(c.he)}</option>`).join('')}</select><span class="hint" id="neCatNote"></span></div>
+    <div class="ne-2"><div class="field"><label for="neTitleIn">שם המהלך</label><input type="text" id="neTitleIn" maxlength="120" value="${esc(n.title)}"></div>
+    <div class="field"><label for="neClient">לקוח</label><input type="text" id="neClient" maxlength="80" value="${esc(n.client)}"></div></div>
+    <div class="field"><label for="neTeam">צוות <span class="hint">(מוצג בהצבעה, בעיקר בצל״ש)</span></label><input type="text" id="neTeam" maxlength="80" value="${esc(n.team||'')}"></div>
+    <div class="field ne-rise"><label>Rising Star</label><div class="ne-3"><input type="text" id="neCons" maxlength="60" placeholder="שם היועץ/ת" value="${esc(x.consultant||'')}"><input type="date" id="neStart" value="${esc(x.startDate||'')}" aria-label="תחילת עבודה במשרד"><input type="date" id="neAction" value="${esc(x.actionDate||'')}" aria-label="תאריך המהלך"></div><span class="hint">שם היועץ/ת · תחילת עבודה במשרד · תאריך המהלך</span></div>
+    <div class="field"><label for="neDesc">הסבר</label><textarea id="neDesc" rows="7">${esc(n.desc)}</textarea><span class="hint" id="neCount"></span></div>
+    <div class="field"><label for="neLink">קישור</label><input type="url" id="neLink" dir="ltr" maxlength="500" value="${esc(n.link||'')}"></div>
+    <p class="note">התמונות, הסרטון, המחלקה, הסטטוס ושם המגיש/ה לא משתנים. הנוסח הקודם נשמר ואפשר לראות אותו בטבלה.${picked?` <b>שימו לב:</b> ${picked} מצביעים כבר בחרו במהלך הזה. אם תשנו קטגוריה, הבחירה שלהם בקטגוריה הנוכחית תתבטל והם יוכלו לבחור מחדש.`:''}</p>
+    <div class="err" id="neErr"></div>
+    <div class="ne-actions"><button class="btn solid" type="submit">שמירת השינויים</button><button class="btn ghost" type="button" data-ne="close">ביטול</button></div>
+   </form></div>`;
+  const sync=()=>{const c=$('#neCat').value;$('.ne-rise').hidden=c!=='surprise';
+    const same=live().filter(y=>y.id!==n.id&&y.cat===c&&y.dept===n.dept).length;
+    $('#neCatNote').textContent=c!==n.cat&&same>=LIMIT(c,n.dept)?`לתשומת לב: ל${n.dept} כבר יש ${same} הגשות בקטגוריה הזו (המכסה ${LIMIT(c,n.dept)}). המנהל רשאי לחרוג.`:'';
+    const v=$('#neDesc').value;$('#neCount').textContent=`${words(v)}/250 מילים · ${v.length.toLocaleString('he-IL')}/1,250 תווים`;$('#neCount').classList.toggle('over',v.length>1250)};
+  $('#neCat').addEventListener('change',sync);$('#neDesc').addEventListener('input',sync);sync();
+  m.classList.add('on');document.documentElement.classList.add('modal-open');setTimeout(()=>$('#neTitleIn').focus(),50);
+}
+function closeNomEdit(){const m=$('#nomEdit');if(m)m.classList.remove('on');document.documentElement.classList.remove('modal-open');editNomId=null}
+document.addEventListener('click',e=>{if(e.target.closest('[data-ne=close]')||e.target.id==='nomEdit')closeNomEdit()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editNomId)closeNomEdit()});
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='neForm')return;e.preventDefault();
+  const n=DB.noms.find(x=>x.id===editNomId);if(!n)return closeNomEdit();
+  const p={cat:$('#neCat').value,title:$('#neTitleIn').value.trim(),client:$('#neClient').value.trim(),team:$('#neTeam').value.trim(),desc:$('#neDesc').value.trim(),link:$('#neLink').value.trim()};
+  if(p.cat==='surprise')p.extra={consultant:$('#neCons').value.trim(),startDate:$('#neStart').value,actionDate:$('#neAction').value};
+  const err=t=>{$('#neErr').textContent=t};
+  if(!p.title||!p.client||!p.desc)return err('שם המהלך, הלקוח וההסבר הם שדות חובה.');
+  if(p.desc.length>1250)return err('ההסבר ארוך מ־1,250 תווים.');
+  if(p.cat==='surprise'&&(!p.extra.consultant||!p.extra.startDate||!p.extra.actionDate))return err('ב־Rising Star צריך שם יועץ/ת ושני תאריכים.');
+  const same=['cat','title','client','team','desc','link'].every(k=>(p[k]||'')===(n[k]||''))&&(p.cat!=='surprise'||['consultant','startDate','actionDate'].every(k=>p.extra[k]===((n.extra||{})[k]||'')));
+  if(same)return closeNomEdit();
+  const btn=e.target.querySelector('[type=submit]');btn.disabled=true;
+  const ok=await safe(async()=>{
+    if(B.sb){await rpc('mmba_admin_edit_nom',A({p_id:n.id,p}));await after()}
+    else{const snap={ts:Date.now(),cat:n.cat,title:n.title,client:n.client,team:n.team||'',desc:n.desc,link:n.link||'',extra:n.extra||{}};
+      await put('noms',{...n,cat:p.cat,title:p.title,client:p.client,team:p.team,desc:p.desc,link:p.link,extra:p.cat==='surprise'?{...(n.extra||{}),...p.extra}:(n.extra||{}),edits:[...(n.edits||[]),snap]});
+      if(p.cat!==n.cat)for(const bl of DB.ballots){if((bl.picks||{})[n.cat]===n.id){const q={...bl.picks};delete q[n.cat];await put('ballots',{...bl,picks:q})}}}
+  },'המועמדות עודכנה');
+  btn.disabled=false;
+  if(ok){const ch=['cat','title','client','team','desc','link'].filter(k=>(p[k]||'')!==(n[k]||'')).map(k=>({cat:'קטגוריה',title:'שם',client:'לקוח',team:'צוות',desc:'הסבר',link:'קישור'})[k]);
+    logEvent('עריכת מועמדות',{who:'מנהל',dept:n.dept,cat:p.cat,details:`${n.title}${p.title!==n.title?' → '+p.title:''} · שונו: ${ch.join(', ')||'פרטי Rising Star'}${p.cat!==n.cat?` (${(CAT[n.cat]||{}).en} → ${(CAT[p.cat]||{}).en})`:''}`,ref:n.id});
+    closeNomEdit();renderAdmin();schedule()}
+});
 const thumbsHTML=(imgs,owner,col)=>`<div class="mini">${(imgs||[]).map((r,i)=>`<div class="thumb"><img src="${esc(src(r))}" alt="" loading="lazy">${owner?`<button type="button" data-a="delimg" data-col="${col}" data-id="${owner}" data-i="${i}" aria-label="הסרת תמונה">✕</button>`:''}</div>`).join('')}</div>`;
 const fmtTs=ts=>ts?new Date(ts).toLocaleString('he-IL',{dateStyle:'short',timeStyle:'short'}):'';
 const SL={pending:'ממתינה',approved:'מאושרת',rejected:'נדחתה'};
+function renderDeptMatrix(L){
+  const el=$('#ovDepts');if(!el)return;
+  const cell=(d,c)=>{const own=L.filter(n=>n.cat===c.k&&n.dept===d),jn=L.filter(n=>n.cat===c.k&&n.dept!==d&&(n.joint||[]).includes(d));
+    if(!own.length&&!jn.length)return '<td class="dm-c"><span class="dm-dot none" title="לא ניגשה">·</span></td>';
+    const st=own.some(n=>n.status==='approved')?'approved':own.some(n=>n.status==='pending')?'pending':own.length?'rejected':'joint';
+    const tip=[...own.map(n=>`${n.title} (${SL[n.status]})`),...jn.map(n=>`שותפה: ${n.title} (${n.dept})`)].join('\n');
+    const lbl=c.k==='commendation'&&own.length?`${own.length}/${LIMIT(c.k,d)}`:st==='approved'?'✓':st==='pending'?'…':st==='rejected'?'✕':'+';
+    return `<td class="dm-c"><span class="dm-dot ${st}" title="${esc(tip)}">${lbl}</span>${own.length&&jn.length?'<sup class="dm-j">+</sup>':''}</td>`};
+  const rows=DEPTS.map(d=>{const n=CATS.filter(c=>L.some(x=>x.cat===c.k&&x.dept===d)).length;
+    return `<tr><th scope="row" class="dm-d">${esc(d)}</th>${CATS.map(c=>cell(d,c)).join('')}<td class="dm-t"><b>${n}</b><span>/${CATS.length}</span><i style="--w:${n/CATS.length*100}%"></i></td></tr>`}).join('');
+  el.innerHTML=`<div class="tbl-wrap dm-wrap"><table class="dm"><thead><tr><th class="dm-d">מחלקה / צוות</th>${CATS.map(c=>`<th class="dm-h"><span${c.heb?HEB_STYLE:''}>${esc(c.en)}</span></th>`).join('')}<th class="dm-t">ניגשה ל־</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="dm-legend"><span><i class="dm-dot approved">✓</i>מאושרת</span><span><i class="dm-dot pending">…</i>ממתינה</span><span><i class="dm-dot rejected">✕</i>נדחתה</span><span><i class="dm-dot joint">+</i>שותפה בהגשה של מחלקה אחרת</span><span><i class="dm-dot approved">2/3</i>צל״ש: הוגשו מתוך המכסה</span><span><i class="dm-dot none">·</i>לא ניגשה</span></div>`;
+}
 function renderAdmin(){
   if(!isAdmin())return;
   const L=live(),D=DB.noms.filter(n=>n.deletedAt);
@@ -817,12 +886,14 @@ function renderAdmin(){
   const voted=DB.ballots.filter(b=>b.confirmed&&DB.voters.some(v=>v.id===b.id)).length;
   $('#kpis').innerHTML=[['מועמדויות',L.length],['ממתינות לאישור',L.filter(n=>n.status==='pending').length],['מצביעים רשומים',DB.voters.length],['אישרו הצבעה',voted+(DB.voters.length?` <small style="font-size:.9rem;color:var(--muted)">(${Math.round(voted/DB.voters.length*100)}%)</small>`:'')]].map(([l,v])=>`<div class="kpi"><small>${l}</small><b>${v}</b></div>`).join('');
   const max=Math.max(1,...CATS.map(c=>L.filter(n=>n.cat===c.k).length));
-  $('#ovCats').innerHTML=CATS.map(c=>{const t=L.filter(n=>n.cat===c.k),a=t.filter(n=>n.status==='approved').length;return `<div class="res-row" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr) 60px"><div class="nm"><b class="lat" style="font-weight:400">${esc(c.en)}</b></div><div class="bars"><div class="e"><span>סה״כ</span><i style="width:${t.length/max*100}%"></i></div><div class="c"><span>מאושרות</span><i style="width:${a/max*100}%"></i></div></div><div class="score" style="font-size:1.1rem">${a}/${t.length}</div></div>`}).join('');
+  const dname=n=>`${n.team&&n.cat==='commendation'?esc(n.team)+' · ':''}${esc(n.dept)}${(n.joint||[]).length?' + '+n.joint.map(esc).join(', '):''}`;
+  $('#ovCats').innerHTML=CATS.map(c=>{const t=L.filter(n=>n.cat===c.k),ap=t.filter(n=>n.status==='approved'),a=ap.length;return `<div class="res-row ov-row" style="grid-template-columns:minmax(0,1fr) minmax(0,2fr) 60px"><div class="nm"><b class="lat" style="font-weight:400">${esc(c.en)}</b></div><div class="bars"><div class="e"><span>סה״כ</span><i style="width:${t.length/max*100}%"></i></div><div class="c"><span>מאושרות</span><i style="width:${a/max*100}%"></i></div></div><div class="score" style="font-size:1.1rem">${a}/${t.length}</div><div class="ov-depts"><b>מאושרות:</b> ${a?ap.map(dname).join(' <i>·</i> '):'<span class="none">אין עדיין</span>'}</div></div>`}).join('');
+  renderDeptMatrix(L);
   // nominations + deleted archive
   const fl=[['all','הכל',L.length],['pending','ממתינות',L.filter(n=>n.status==='pending').length],['approved','מאושרות',L.filter(n=>n.status==='approved').length],['rejected','נדחו',L.filter(n=>n.status==='rejected').length],['deleted','נמחקו',D.length]];
   $('#nomFilter').innerHTML=fl.map(([k,l,c])=>`<button class="tab${nomFilt===k?' on':''}${k==='deleted'?' tab-del':''}" data-f="${k}">${l} · ${c}</button>`).join('');
   const rows=nomFilt==='deleted'?D:L.filter(n=>nomFilt==='all'||n.status===nomFilt);
-  $('#nomRows').innerHTML=rows.length?rows.map(n=>`<tr${n.deletedAt?' class="row-del"':''}><td><span class="lat">${esc((CAT[n.cat]||{}).en||n.cat)}</span></td><td style="min-width:240px"><b>${esc(n.title)}</b><div style="font-size:.82rem;color:var(--dim)">${esc(n.client)}${n.team?' · '+esc(n.team):''}${n.extra&&n.extra.consultant?` · ★ ${esc(n.extra.consultant)} (במשרד מ־${esc(fmtD(n.extra.startDate))}, מהלך ${esc(fmtD(n.extra.actionDate))})`:''}${n.link?` · <a href="${esc(n.link)}" target="_blank" rel="noopener" style="color:var(--gold)">קישור</a>`:''}${n.video?` · <a href="${esc(src(n.video))}" target="_blank" rel="noopener" style="color:var(--gold)">סרטון</a>`:''}</div><div style="font-size:.82rem;color:var(--muted);margin:4px 0 6px;max-width:46ch">${esc(n.desc)}</div>${thumbsHTML(n.imgs)}</td><td>${esc(n.dept)}${n.joint&&n.joint.length?`<div style="font-size:.78rem;color:var(--dim)">+ ${n.joint.map(esc).join(', ')}</div>`:''}</td><td>${esc(n.by)}<div style="font-size:.75rem;color:var(--dim)">${fmtTs(n.ts)}</div></td><td>${n.deletedAt?`<span class="st rejected">נמחקה</span><div style="font-size:.75rem;color:var(--dim);margin-top:4px">${fmtTs(n.deletedAt)}<br>(הייתה ${SL[n.status]})</div>`:`<span class="st ${n.status}">${SL[n.status]}</span>`}</td><td><div class="row-actions">${n.deletedAt?`<button class="icon-btn ok" data-a="restorenom" data-id="${n.id}">שחזור</button>`:`${n.status!=='approved'?`<button class="icon-btn ok" data-a="approve" data-id="${n.id}">אישור</button>`:''}${n.status!=='rejected'?`<button class="icon-btn bad" data-a="reject" data-id="${n.id}">דחייה</button>`:''}<button class="icon-btn bad" data-a="delnom" data-id="${n.id}">מחיקה</button>`}</div></td></tr>`).join(''):`<tr><td colspan="6"><div class="empty" style="border:0">${nomFilt==='deleted'?'לא נמחקו מועמדויות.':'אין מועמדויות בסינון הזה.'}</div></td></tr>`;
+  $('#nomRows').innerHTML=rows.length?rows.map(n=>`<tr${n.deletedAt?' class="row-del"':''}><td><span class="lat">${esc((CAT[n.cat]||{}).en||n.cat)}</span></td><td style="min-width:240px"><b>${esc(n.title)}</b><div style="font-size:.82rem;color:var(--dim)">${esc(n.client)}${n.team?' · '+esc(n.team):''}${n.extra&&n.extra.consultant?` · ★ ${esc(n.extra.consultant)} (במשרד מ־${esc(fmtD(n.extra.startDate))}, מהלך ${esc(fmtD(n.extra.actionDate))})`:''}${n.link?` · <a href="${esc(n.link)}" target="_blank" rel="noopener" style="color:var(--gold)">קישור</a>`:''}${n.video?` · <a href="${esc(src(n.video))}" target="_blank" rel="noopener" style="color:var(--gold)">סרטון</a>`:''}</div><div style="font-size:.82rem;color:var(--muted);margin:4px 0 6px;max-width:46ch">${esc(n.desc)}</div>${thumbsHTML(n.imgs)}${editsHTML(n)}</td><td>${esc(n.dept)}${n.joint&&n.joint.length?`<div style="font-size:.78rem;color:var(--dim)">+ ${n.joint.map(esc).join(', ')}</div>`:''}</td><td>${esc(n.by)}<div style="font-size:.75rem;color:var(--dim)">${fmtTs(n.ts)}</div></td><td>${n.deletedAt?`<span class="st rejected">נמחקה</span><div style="font-size:.75rem;color:var(--dim);margin-top:4px">${fmtTs(n.deletedAt)}<br>(הייתה ${SL[n.status]})</div>`:`<span class="st ${n.status}">${SL[n.status]}</span>`}</td><td><div class="row-actions">${n.deletedAt?`<button class="icon-btn ok" data-a="restorenom" data-id="${n.id}">שחזור</button>`:`${n.status!=='approved'?`<button class="icon-btn ok" data-a="approve" data-id="${n.id}">אישור</button>`:''}${n.status!=='rejected'?`<button class="icon-btn bad" data-a="reject" data-id="${n.id}">דחייה</button>`:''}<button class="icon-btn bad" data-a="delnom" data-id="${n.id}">מחיקה</button><button class="icon-btn" data-a="editnom" data-id="${n.id}">עריכה</button>`}</div></td></tr>`).join(''):`<tr><td colspan="6"><div class="empty" style="border:0">${nomFilt==='deleted'?'לא נמחקו מועמדויות.':'אין מועמדויות בסינון הזה.'}</div></td></tr>`;
   $('#delNote').hidden=nomFilt!=='deleted';
   if(!$('#vfDept').options.length){$('#vfDept').innerHTML=deptOpts('',VOTER_DEPTS);$('#hfDept').innerHTML=deptOpts()}
   // voters
@@ -915,6 +986,7 @@ $('#admin').addEventListener('click',async e=>{
   if(a==='restorenom'&&await safe(async()=>{if(B.sb){await rpc('mmba_admin_restore_nom',A({p_id:id}));await after()}else await put('noms',{...n,deletedAt:null})},'המועמדות שוחזרה'))logEvent('שחזור מועמדות שנמחקה',nomInfo);
   if(a==='newpass'){const pass=randStr(6);let nv;
     if(await safe(async()=>{if(B.sb){await rpc('mmba_admin_set_pass',A({p_id:id,p_pass:pass}));nv=v}else{const salt=randStr(16);nv={...v,salt,hash:await kdf(pass,salt)};await put('voters',nv)}})){showCred(nv,pass);logEvent('סיסמה חדשה למצביע',{who:'מנהל',dept:v.dept,details:`${v.name} · ${v.user}`})}}
+  if(a==='editnom'&&n){openNomEdit(n);return}
   if(a==='edituser'){editUserId=id;renderAdmin();return}
   if(a==='canceluser'){editUserId=null;renderAdmin();return}
   if(a==='saveuser'){

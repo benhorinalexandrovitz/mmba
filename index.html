@@ -829,6 +829,61 @@ tr.row-del td{opacity:.72}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
   .js .rv,.js .rise .line-mask>span{opacity:1;transform:none}
 }
+
+/* admin: edit nomination, department matrix */
+#ballot{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 96px)}
+.stepper{gap:16px}
+.stp{flex:1 0 auto}
+.ov-row{row-gap:6px}
+.ov-depts{grid-column:1/-1;font-size:.84rem;color:var(--muted);line-height:1.6;margin-top:-2px}
+.ov-depts b{color:var(--cream);font-weight:700}
+.ov-depts i{color:var(--gold-lo);font-style:normal;margin-inline:4px}
+.ov-depts .none{color:var(--dim)}
+.dm-wrap{margin-top:14px}
+table.dm{font-size:.85rem;min-width:960px}
+table.dm th,table.dm td{padding:10px 6px;text-align:center}
+table.dm .dm-d{text-align:right;padding-inline:16px 10px;white-space:nowrap;color:var(--cream);font-weight:700;position:sticky;right:0;background:var(--ink-3);z-index:1}
+table.dm tbody .dm-d{background:var(--ink-2)}
+table.dm .dm-h{vertical-align:bottom;height:118px;padding-bottom:12px}
+table.dm .dm-h span{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--lat);letter-spacing:.06em;font-weight:400;color:var(--gold-hi);white-space:nowrap;display:inline-block}
+table.dm tbody tr:hover td,table.dm tbody tr:hover th{background:rgba(201,163,90,.05)}
+.dm-dot{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;border-radius:99px;font-size:.78rem;font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;cursor:default}
+.dm-dot.approved{background:linear-gradient(135deg,var(--gold-hi),var(--gold));color:#1a1408}
+.dm-dot.pending{border:1px solid var(--warn);color:var(--warn)}
+.dm-dot.rejected{border:1px solid rgba(226,87,111,.5);color:var(--bad)}
+.dm-dot.joint{border:1px dashed var(--gold-lo);color:var(--gold)}
+.dm-dot.none{color:var(--line);font-size:1.3rem}
+.dm-j{color:var(--gold);font-weight:700;margin-inline-start:1px}
+table.dm .dm-t{min-width:92px;text-align:right;padding-inline:10px 16px;white-space:nowrap}
+table.dm td.dm-t b{font-family:var(--lat);font-size:1.05rem;color:var(--cream)}
+table.dm td.dm-t span{color:var(--dim);font-size:.8rem}
+table.dm td.dm-t i{display:block;height:4px;border-radius:4px;margin-top:6px;background:linear-gradient(90deg,var(--line) var(--w),transparent var(--w)),var(--line);background:linear-gradient(to left,var(--gold) var(--w),var(--line) var(--w))}
+.dm-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-size:.8rem;color:var(--muted)}
+.dm-legend span{display:inline-flex;align-items:center;gap:8px}
+.dm-legend .dm-dot{min-width:24px;height:24px;font-size:.7rem}
+.icon-btn[data-a=editnom]{border-color:rgba(201,163,90,.45);color:var(--gold-hi)}
+.nom-edits{margin-top:8px;font-size:.8rem;color:var(--muted);max-width:52ch}
+.nom-edits summary{cursor:pointer;color:var(--gold);list-style:none}
+.nom-edits summary::-webkit-details-marker{display:none}
+.nom-edits summary::before{content:"✎ "}
+.nom-edits div{margin-top:6px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;line-height:1.6}
+html.modal-open{overflow:hidden}
+.modal{position:fixed;inset:0;z-index:200;display:none;align-items:flex-start;justify-content:center;padding:max(24px,env(safe-area-inset-top,0px)) 16px 24px;background:rgba(5,4,3,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);overflow-y:auto}
+.modal.on{display:flex;animation:mIn .25s var(--ease)}
+@keyframes mIn{from{opacity:0}to{opacity:1}}
+.modal-card{position:relative;width:min(720px,100%);margin-block:auto;background:var(--ink-2);border:1px solid rgba(201,163,90,.35);border-radius:22px;padding:30px 30px 26px;box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.modal-card h2{font-size:1.6rem;margin:0 0 4px}
+.modal-card .sub{color:var(--muted);font-size:.9rem;margin:0 0 20px}
+.modal-card form{display:flex;flex-direction:column;gap:16px}
+.modal-card input[type=date]{width:100%;background:rgba(11,10,8,.7);border:1px solid var(--line);border-radius:12px;padding:13px 14px;font-size:1rem;color-scheme:dark}
+.modal-x{position:absolute;top:16px;left:16px;width:38px;height:38px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:1rem}
+.modal-x:hover{color:var(--gold-hi);border-color:var(--gold)}
+.ne-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ne-3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px}
+.ne-rise[hidden]{display:none}
+#neCount.over{color:var(--bad)}
+.ne-actions{display:flex;gap:12px;flex-wrap:wrap}
+@media (max-width:680px){.ne-2,.ne-3{grid-template-columns:1fr}.modal-card{padding:24px 18px 20px}}
 </style>
 
 <div class="grain" aria-hidden="true"></div>
@@ -1295,6 +1350,7 @@ tr.row-del td{opacity:.72}
             <h2>סקירה</h2><p class="sub">תמונת מצב של ממב״א 2026. <span id="appVer" class="app-ver"></span></p><div id="storeBadge"></div>
             <div class="kpis" id="kpis"></div>
             <div class="res-cat"><h3 style="font-family:var(--heb);font-style:normal;direction:rtl">מועמדויות לפי קטגוריה</h3><div id="ovCats" style="margin-top:14px"></div></div>
+            <div class="res-cat"><h3 style="font-family:var(--heb);font-style:normal;direction:rtl">מי ניגש לאיזו קטגוריה</h3><p class="sub" style="margin:4px 0 0">כל המחלקות והצוותים שיכולים להגיש. רחפו על סימון כדי לראות את שם המהלך.</p><div id="ovDepts"></div></div>
           </div>
           <div class="apane" id="p-noms">
             <div class="pane-head"><div><h2>מועמדויות</h2><p class="sub">אשרו מועמדויות כדי שיופיעו בקלפי. מחיקה מעבירה לארכיון "נמחקו", ומשם אפשר לשחזר.</p></div><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small ghost backup-btn" type="button">גיבוי מלא</button><button class="btn small solid pdf-btn" type="button">ייצוא המועמדויות ל־PDF</button></span></div>
@@ -1372,7 +1428,7 @@ tr.row-del td{opacity:.72}
 </footer>
 
 <script src="assets/js/supabase.js?v=2.118.0" defer></script>
-<script src="assets/js/app.js?v=a13ad8daf3" defer></script>
+<script src="assets/js/app.js?v=d9ed51491f" defer></script>
 
 </body>
 </html>
