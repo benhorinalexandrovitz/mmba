@@ -234,7 +234,9 @@ begin
   select confirmed into v_done from mmba_ballots where voter_id = v.id;
   if coalesce(v_done,false) then raise exception 'locked'; end if;
   for k, val in select * from jsonb_each_text(coalesce(p_picks,'{}'::jsonb)) loop
-    select * into n from mmba_noms where id::text = val and cat = k and status = 'approved' and deleted_at is null;
+    n := null;
+    select * into n from mmba_noms where id::text = val and status = 'approved' and deleted_at is null
+      and (cat = k or (cat = 'commendation' and k = 'commendation:' || dept));
     if n.id is null then continue; end if;
     -- אי אפשר להצביע למועמדות של המחלקה שלך, בשום קטגוריה
     if n.dept = v.dept or n.joint ? v.dept then continue; end if;

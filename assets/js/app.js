@@ -6,7 +6,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hoverless=matchMedia('(hover:none)').matches;
 const pad=n=>String(n).padStart(2,'0');
-const APP_VERSION='03.12.2026 15:12';
+const APP_VERSION='08.12.2026 10:12';
 addEventListener('error',e=>{try{const t=document.getElementById('toast');if(t&&e.message&&!/ResizeObserver|Script error/.test(e.message)){t.textContent='שגיאה בדף: '+e.message;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),6000)}}catch(x){}});
 addEventListener('unhandledrejection',e=>{console.error(e.reason)});
 
@@ -44,7 +44,7 @@ const CATS=[
  {k:'collab',en:'CollaBHA',he:'שת״פ ממומן',d:'שיתוף פעולה ממומן עם גוף תקשורת מוביל, כמו כנס, מתחם תוכן או פרויקט מיוחד, שיצר באז והשפעה ללקוח.',joint:true},
  {k:'probono',en:'Heart of Gold',he:'פרו בונו. המהלך שנעשה מהלב',d:'מהלך עבור לקוח בהתנדבות. מגישים מהלך שלם, לא אייטם בודד.',joint:false},
  {k:'surprise',en:'Rising Star',he:'ההפתעה של השנה',d:'פרגון לצעירים: פעולה שעשה יועץ או יועצת בחצי השנה הראשונה שלהם במשרד.',joint:false},
- {k:'commendation',en:'צל״ש מחלקתי',he:'הצוותים שעושים את ההבדל',d:'כל מחלקה יכולה להגיש עד שלושה מהלכים (צוות אייל וצוות שוק ההון: עד שניים כל אחד). בהצבעה מוצגים רק הצוותים של המחלקות האחרות.',joint:false,heb:true}
+ {k:'commendation',en:'צל״ש מחלקתי',he:'הצוותים שעושים את ההבדל',d:'כל מחלקה יכולה להגיש עד שלושה מהלכים (צוות אייל וצוות שוק ההון: עד שניים כל אחד). בהצבעה כל מחלקה היא קטגוריה נפרדת: בוחרים את המהלך המצטיין של כל מחלקה, חוץ מהמחלקה שלך.',joint:false,heb:true}
 ];
 const CAT=Object.fromEntries(CATS.map(c=>[c.k,c]));
 const DEPTS=['מחלקת צרכנות ומשפיענים','מחלקה ציבורית','מחלקת אסטרטגיה ודיגיטל','מחלקת סושיאל ווידאו','מחלקת אימפקט','מחלקה עסקית','צוות אייל','צוות שוק ההון'];
@@ -544,11 +544,30 @@ $('#nomForm').addEventListener('submit',async e=>{
 $('#nomAgain').addEventListener('click',()=>{swapPanels($('#nomDone'),$('#nomFormWrap'));updCats()});
 
 /* ---------- VOTE (step-by-step wizard) ---------- */
+// צל״ש מחלקתי מוצג בהצבעה כקטגוריה נפרדת לכל מחלקה/צוות: מפתח הבחירה הוא commendation:<מחלקה>
+const COMM='commendation';
+const shortDept=d=>d.replace(/^מחלק(?:ת|ה)\s+/,'');
+function ballotSteps(exclDept){
+  const L=live().filter(n=>n.cat===COMM&&n.status==='approved');
+  const out=[];
+  for(const c of CATS){
+    if(c.k!==COMM){out.push({...c,cat:c.k});continue}
+    const depts=[...DEPTS,...new Set(L.map(n=>n.dept).filter(d=>!DEPTS.includes(d)))];
+    for(const d of depts){if(d===exclDept||!L.some(n=>n.dept===d))continue;
+      out.push({...c,k:COMM+':'+d,cat:COMM,dept:d,en:'צל״ש '+shortDept(d),title:'צל״ש מחלקתי · '+d,he:'בחרו את המהלך המצטיין של '+d})}
+  }
+  return out;
+}
+// הבחירה של פתק בשלב מסוים (כולל פתקים ישנים עם בחירת צל״ש אחת בלי מחלקה)
+const bPick=(picksObj,s,nm)=>{const p=picksObj||{};if(p[s.k])return p[s.k];
+  if(s.dept&&p[COMM]){const n=(nm?nm[p[COMM]]:DB.noms.find(x=>x.id===p[COMM]));if(n&&n.dept===s.dept)return p[COMM]}return null};
+function migratePicks(p){p={...(p||{})};if(p[COMM]){const n=DB.noms.find(x=>x.id===p[COMM]);if(n&&!p[COMM+':'+n.dept])p[COMM+':'+n.dept]=p[COMM];delete p[COMM]}return p}
+let VS=[];
 let voter=null,picks={},step=0,wzMode='step',saveT=null,confirmed=false;
 const myBallot=()=>DB.ballots.find(b=>b.id===voter.id);
 // own department: greyed out everywhere; in צל״ש it is hidden altogether
 const isOwn=(c,n)=>n.dept===voter.dept||(n.joint||[]).includes(voter.dept);
-const choosable=c=>live().filter(n=>n.cat===c.k&&n.status==='approved'&&!(c.k==='commendation'&&isOwn(c,n)));
+const choosable=c=>live().filter(n=>n.cat===(c.cat||c.k)&&n.status==='approved'&&(!c.dept||n.dept===c.dept)&&!((c.cat||c.k)===COMM&&isOwn(c,n)));
 function voteView(){
   banners();
   if(B.sb){if(!sbCreds)voter=null}
@@ -559,10 +578,11 @@ function voteView(){
 function openBallot(){
   if(B.sb){picks={...(voter.picks||{})};confirmed=!!voter.confirmed}
   else{const b=myBallot();picks={...((b||{}).picks||{})};confirmed=!!(b&&b.confirmed)}
+  VS=ballotSteps(voter.dept);if(!confirmed)picks=migratePicks(picks);
   $('#vName').textContent=voter.name;$('#vDept').textContent=voter.dept+(voter.role==='ceo'?' · מנכ״ל/ית':'');$('#vAvatar').textContent=voter.name.trim()[0]||'?';
   if(confirmed){$('#ballot').hidden=true;renderDone();$('#voteDone').hidden=false;return}
   $('#voteDone').hidden=true;$('#ballot').hidden=false;
-  const first=CATS.findIndex(c=>!picks[c.k]);step=first<0?0:first;wzMode=first<0?'summary':'step';
+  const first=VS.findIndex(c=>!picks[c.k]);step=first<0?0:first;wzMode=first<0?'summary':'step';
   renderWizard();
 }
 $('#voteGateForm').addEventListener('submit',async e=>{
@@ -583,14 +603,14 @@ $('#voteGateForm').addEventListener('submit',async e=>{
   $('#voteGate').style.transition='opacity .35s';$('#voteGate').style.opacity='0';
   setTimeout(()=>{$('#voteGate').hidden=true;$('#voteGate').style.cssText='';openBallot()},reduce?0:340);
 });
-function progress(){const n=CATS.filter(c=>picks[c.k]).length;$('#vProg').textContent=`${n} מתוך ${CATS.length} קטגוריות נבחרו`;$('#vBar').style.width=(n/CATS.length*100)+'%'}
+function progress(){const n=VS.filter(c=>picks[c.k]).length;$('#vProg').textContent=`${n} מתוך ${VS.length} קטגוריות נבחרו`;$('#vBar').style.width=(n/(VS.length||1)*100)+'%'}
 function renderStepper(){
-  $('#stepper').innerHTML=CATS.map((c,i)=>`<button type="button" class="stp${wzMode==='step'&&i===step?' on':''}${picks[c.k]?' done':''}" data-s="${i}"><i></i><span${c.heb?HEB_STYLE:''}>${esc(c.en)}</span></button>`).join('')+`<button type="button" class="stp${wzMode==='summary'?' on':''}" data-s="sum"><i></i><span style="font-family:var(--heb);letter-spacing:0">סיכום</span></button>`;
+  $('#stepper').innerHTML=VS.map((c,i)=>`<button type="button" class="stp${wzMode==='step'&&i===step?' on':''}${picks[c.k]?' done':''}" data-s="${i}"><i></i><span${c.heb?HEB_STYLE:''}>${esc(c.en)}</span></button>`).join('')+`<button type="button" class="stp${wzMode==='summary'?' on':''}" data-s="sum"><i></i><span style="font-family:var(--heb);letter-spacing:0">סיכום</span></button>`;
   const st=$('#stepper'),on=st&&st.querySelector('.stp.on');if(on){const r=on.getBoundingClientRect(),sr=st.getBoundingClientRect();st.scrollBy({left:(r.left+r.width/2)-(sr.left+sr.width/2),behavior:reduce?'auto':'smooth'})}
 }
 function summaryRows(editable){
-  return CATS.map((c,i)=>{const n=DB.noms.find(x=>x.id===picks[c.k]);const im=n&&(n.imgs||[])[0];
-    return `<div class="sum-row${n?'':' nopick'}"><span class="st-img">${im?`<img src="${esc(src(im))}" alt="">`:I[c.k]}</span><div><small${c.heb?HEB_STYLE:''}>${esc(c.en)}</small><b>${n?esc(n.title):'לא נבחר מהלך'}</b></div>${editable?`<button type="button" class="linkbtn" data-s="${i}">שינוי</button>`:''}</div>`}).join('');
+  return VS.map((c,i)=>{const n=DB.noms.find(x=>x.id===bPick(picks,c));const im=n&&(n.imgs||[])[0];
+    return `<div class="sum-row${n?'':' nopick'}"><span class="st-img">${im?`<img src="${esc(src(im))}" alt="">`:I[c.cat||c.k]}</span><div><small${c.heb?HEB_STYLE:''}>${esc(c.title||c.en)}</small><b>${n?esc(n.title):'לא נבחר מהלך'}</b></div>${editable?`<button type="button" class="linkbtn" data-s="${i}">שינוי</button>`:''}</div>`}).join('');
 }
 function renderWizard(dir){
   progress();renderStepper();
@@ -600,16 +620,16 @@ function renderWizard(dir){
       <div class="sum-list">${summaryRows(true)}</div>
       <div class="sum-actions"><button type="button" class="btn solid" id="wzConfirm">כן, אני בטוח/ה. אישור ההצבעה <span class="arrow">←</span></button><button type="button" class="btn ghost" id="wzRestart">אני רוצה לשנות</button></div></div>`;
   }else{
-    const c=CATS[step],ns=choosable(c),any=ns.some(n=>!isOwn(c,n));
-    h=`<div class="wz${dir==='back'?' back':''}"><div class="wz-head"><span class="ico">${I[c.k]}</span><div><small>קטגוריה ${step+1} מתוך ${CATS.length}</small><h3${c.heb?HEB_STYLE:''}>${esc(c.en)}</h3><p>${esc(c.he)}</p></div></div>
+    const c=VS[step],ns=choosable(c),any=ns.some(n=>!isOwn(c,n));
+    h=`<div class="wz${dir==='back'?' back':''}"><div class="wz-head"><span class="ico">${I[c.cat||c.k]}</span><div><small>קטגוריה ${step+1} מתוך ${VS.length}</small><h3${c.heb?HEB_STYLE:''}>${esc(c.title||c.en)}</h3><p>${esc(c.he)}</p></div></div>
       ${ns.length?`<div class="ncards">${ns.map(n=>nomCard(n,{pick:true,own:isOwn(c,n),sel:picks[c.k]===n.id})).join('')}</div>`:'<div class="empty">אין מועמדויות מאושרות בקטגוריה הזו.</div>'}
       <div class="wz-nav"><button type="button" class="btn small ghost" id="wzPrev"${step===0?' disabled':''}>→ הקודם</button>
         <span class="mid">${picks[c.k]?'✓ הבחירה נשמרה':any?'בחרו מהלך אחד, או <button type="button" class="linkbtn" id="wzSkip">דלגו</button>':'אין כאן מהלך שאפשר לבחור'}</span>
-        <button type="button" class="btn small ${picks[c.k]||!any?'solid':'ghost'}" id="wzNext">${step===CATS.length-1?'לסיכום':'הבא'} <span class="arrow">←</span></button></div></div>`;
+        <button type="button" class="btn small ${picks[c.k]||!any?'solid':'ghost'}" id="wzNext">${step===VS.length-1?'לסיכום':'הבא'} <span class="arrow">←</span></button></div></div>`;
   }
   W.innerHTML=h;observe();startMedia('#wizard');
 }
-function go(i,dir){step=Math.max(0,Math.min(CATS.length-1,i));wzMode='step';renderWizard(dir);$('#ballot').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}
+function go(i,dir){step=Math.max(0,Math.min(VS.length-1,i));wzMode='step';renderWizard(dir);$('#ballot').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}
 function toSummary(){wzMode='summary';renderWizard();$('#ballot').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}
 async function saveBallot(confirm){
   if(B.sb){await rpc('mmba_vote',{p_user:sbCreds.u,p_pass:sbCreds.p,p_picks:{...picks},p_confirm:!!confirm});voter={...voter,picks:{...picks},confirmed:!!confirm}}
@@ -623,7 +643,7 @@ $('#stepper').addEventListener('click',e=>{const b=e.target.closest('.stp');if(!
 $('#wizard').addEventListener('click',async e=>{
   const t=e.target;
   const pb=t.closest('.pick-btn');
-  if(pb){const card=pb.closest('.ncard');if(card.classList.contains('own'))return;const c=card.dataset.c,n=card.dataset.n;
+  if(pb){const card=pb.closest('.ncard');if(card.classList.contains('own'))return;const c=(VS[step]||{}).k||card.dataset.c,n=card.dataset.n;
     if(picks[c]===n)delete picks[c];else picks[c]=n;
     {const nn=DB.noms.find(x=>x.id===n);logEvent(picks[c]?'בחירה בקלפי':'ביטול בחירה',{who:voter.name,dept:voter.dept,cat:c,details:nn?nn.title:'',ref:n})}
     $$('#wizard .ncard').forEach(x=>{const on=x.dataset.n===picks[c];x.classList.toggle('sel',on);const btn=x.querySelector('.pick-btn');if(btn)btn.textContent=on?'✓ נבחר':'בחירה במהלך הזה'});
@@ -632,13 +652,13 @@ $('#wizard').addEventListener('click',async e=>{
     const nx=$('#wzNext');if(nx){nx.classList.toggle('solid',!!picks[c]);nx.classList.toggle('ghost',!picks[c])}
     progress();renderStepper();autosave();return}
   if(t.closest('#wzPrev')){go(step-1,'back');return}
-  if(t.closest('#wzNext')||t.closest('#wzSkip')){if(step===CATS.length-1)toSummary();else go(step+1);return}
+  if(t.closest('#wzNext')||t.closest('#wzSkip')){if(step===VS.length-1)toSummary();else go(step+1);return}
   if(t.closest('#wzRestart')){go(0,'back');return}
   const ls=t.closest('.linkbtn[data-s]');if(ls){go(+ls.dataset.s,'back');return}
   const cf=t.closest('#wzConfirm');
   if(cf){cf.disabled=true;clearTimeout(saveT);
     const ok=await safe(()=>saveBallot(true));cf.disabled=false;if(!ok)return;
-    confirmed=true;logEvent('אישור הצבעה',{who:voter.name,dept:voter.dept,details:CATS.map(c=>{const nn=DB.noms.find(x=>x.id===picks[c.k]);return nn?c.en+': '+nn.title:null}).filter(Boolean).join(' | ')||'ללא בחירות'});renderDone();swapPanels($('#ballot'),$('#voteDone'));confetti();window.scrollTo({top:0,behavior:reduce?'auto':'smooth'})}
+    confirmed=true;logEvent('אישור הצבעה',{who:voter.name,dept:voter.dept,details:VS.map(c=>{const nn=DB.noms.find(x=>x.id===picks[c.k]);return nn?c.en+': '+nn.title:null}).filter(Boolean).join(' | ')||'ללא בחירות'});renderDone();swapPanels($('#ballot'),$('#voteDone'));confetti();window.scrollTo({top:0,behavior:reduce?'auto':'smooth'})}
 });
 function renderDone(){$('#doneList').innerHTML=summaryRows(false)}
 function logoutVoter(){ss.del('mmba.voter');voter=null;sbCreds=null;picks={};$('#ballot').hidden=true;$('#voteDone').hidden=true;$('#voteGate').hidden=false}
@@ -900,8 +920,8 @@ function renderAdmin(){
   const bmap=Object.fromEntries(DB.ballots.map(b=>[b.id,b])),nmap=Object.fromEntries(DB.noms.map(n=>[n.id,n]));
   const dur=ms=>{const m=Math.round(ms/60000);return m<1?'פחות מדקה':m<60?`${m} דק׳`:`${Math.floor(m/60)} ש׳ ${m%60} דק׳`};
   $('#voterRows').innerHTML=DB.voters.length?DB.voters.map(v=>{const b=bmap[v.id],np=b?Object.keys(b.picks||{}).length:0;
-    const st=!b?'<span class="st rejected">לא הצביע/ה</span>':b.confirmed?'<span class="st approved">אישר/ה הצבעה</span>':`<span class="st pending">בתהליך · ${np}/${CATS.length}</span>`;
-    const fin=b&&b.confirmed?`<details><summary>הבחירות הסופיות</summary><ul>${CATS.map(c=>(b.picks||{})[c.k]?`<li><span class="lat">${esc(c.en)}</span> · ${esc((nmap[b.picks[c.k]]||{}).title||'(נמחקה)')}</li>`:'').join('')||'<li>לא נבחרו מהלכים</li>'}</ul></details>`:'';
+    const st=!b?'<span class="st rejected">לא הצביע/ה</span>':b.confirmed?'<span class="st approved">אישר/ה הצבעה</span>':`<span class="st pending">בתהליך · ${np}/${ballotSteps(v.dept).length}</span>`;
+    const fin=b&&b.confirmed?`<details><summary>הבחירות הסופיות</summary><ul>${ballotSteps(null).map(c=>{const id=bPick(b.picks,c,nmap);return id?`<li><span class="lat"${c.heb?HEB_STYLE:''}>${esc(c.en)}</span> · ${esc((nmap[id]||{}).title||'(נמחקה)')}</li>`:''}).join('')||'<li>לא נבחרו מהלכים</li>'}</ul></details>`:'';
     const time=b&&b.confirmed&&b.startedAt&&b.confirmedAt?dur(b.confirmedAt-b.startedAt):'—';
     const ucell=editUserId===v.id?`<span class="user-edit"><input type="text" id="ueInput" value="${esc(v.user)}" dir="ltr" maxlength="40" aria-label="שם משתמש חדש"><button class="icon-btn ok" data-a="saveuser" data-id="${v.id}">שמירה</button><button class="icon-btn" data-a="canceluser" data-id="${v.id}">ביטול</button></span>`:`<span class="cred">${esc(v.user)}</span> <button class="icon-btn mini-btn" data-a="edituser" data-id="${v.id}" aria-label="עריכת שם המשתמש">עריכה</button>`;
     return `<tr><td><b>${esc(v.name)}</b></td><td>${ucell}</td><td>${esc(v.dept)}</td><td><span class="role${v.role==='ceo'?' ceo':''}">${v.role==='ceo'?'מנכ״ל/ית':'עובד/ת'}</span></td><td><div class="vstat">${st}${fin}</div></td><td style="font-variant-numeric:tabular-nums">${time}</td><td><div class="row-actions">${b&&b.confirmed?`<button class="icon-btn" data-a="reopen" data-id="${v.id}">פתיחה מחדש</button>`:''}<button class="icon-btn" data-a="newpass" data-id="${v.id}">סיסמה חדשה</button><button class="icon-btn bad" data-a="delvoter" data-id="${v.id}">הסרה</button></div></td></tr>`}).join(''):'<tr><td colspan="7"><div class="empty" style="border:0">אין מצביעים עדיין. הוסיפו את הראשון בטופס למעלה.</div></td></tr>';
@@ -918,17 +938,18 @@ function renderAdmin(){
 }
 function renderResults(){
   const vmap=Object.fromEntries(DB.voters.map(v=>[v.id,v]));
-  $('#resScore').innerHTML=CATS.map(c=>{
-    const ns=live().filter(n=>n.cat===c.k&&n.status==='approved');
+  const nmR=Object.fromEntries(DB.noms.map(n=>[n.id,n]));
+  $('#resScore').innerHTML=ballotSteps(null).map(c=>{
+    const ns=live().filter(n=>n.cat===c.cat&&n.status==='approved'&&(!c.dept||n.dept===c.dept));
     let eT=0,cT=0;const e={},k={};
-    for(const b of DB.ballots){const v=vmap[b.id];if(!v||!b.confirmed)continue;const p=(b.picks||{})[c.k];if(!p)continue;if(v.role==='ceo'){k[p]=(k[p]||0)+1;cT++}else{e[p]=(e[p]||0)+1;eT++}}
+    for(const b of DB.ballots){const v=vmap[b.id];if(!v||!b.confirmed)continue;const p=bPick(b.picks,c,nmR);if(!p)continue;if(v.role==='ceo'){k[p]=(k[p]||0)+1;cT++}else{e[p]=(e[p]||0)+1;eT++}}
     const rows=ns.map(n=>{const es=eT?(e[n.id]||0)/eT:0,cs=cT?(k[n.id]||0)/cT:0;return {n,ev:e[n.id]||0,cv:k[n.id]||0,es,cs,score:(es+cs)/(((eT?1:0)+(cT?1:0))||1)}}).sort((a,b)=>b.score-a.score);
     const lead=rows.length&&rows[0].score>0?rows[0].n.id:null;
-    return `<div class="res-cat"><h3${c.heb?HEB_STYLE:''}>${esc(c.en)}</h3><div class="rc-sub">${eT} קולות עובדים · ${cT} קולות מנכ״לים</div>${rows.length?rows.map(r=>`<div class="res-row${r.n.id===lead?' lead':''}"><div class="nm"><b title="${esc(r.n.title)}">${esc(r.n.title)}</b><small>${esc(r.n.dept)}</small></div><div class="bars"><div class="e"><span>עובדים ${r.ev}</span><i style="width:${r.es*100}%"></i></div><div class="c"><span>מנכ״לים ${r.cv}</span><i style="width:${r.cs*100}%"></i></div></div><div class="score">${(r.score*100).toFixed(0)}%</div></div>`).join(''):'<div class="empty">אין מועמדויות מאושרות.</div>'}</div>`;
+    return `<div class="res-cat"><h3${c.heb?HEB_STYLE:''}>${esc(c.title||c.en)}</h3><div class="rc-sub">${eT} קולות עובדים · ${cT} קולות מנכ״לים</div>${rows.length?rows.map(r=>`<div class="res-row${r.n.id===lead?' lead':''}"><div class="nm"><b title="${esc(r.n.title)}">${esc(r.n.title)}</b><small>${esc(r.n.dept)}</small></div><div class="bars"><div class="e"><span>עובדים ${r.ev}</span><i style="width:${r.es*100}%"></i></div><div class="c"><span>מנכ״לים ${r.cv}</span><i style="width:${r.cs*100}%"></i></div></div><div class="score">${(r.score*100).toFixed(0)}%</div></div>`).join(''):'<div class="empty">אין מועמדויות מאושרות.</div>'}</div>`;
   }).join('')+'<p class="note">נספרות רק הצבעות שאושרו. כשאין עדיין קולות מנכ״לים, הניקוד מבוסס על קולות העובדים בלבד (ולהפך).</p>';
   const nm=Object.fromEntries(DB.noms.map(n=>[n.id,n]));
   const bl=DB.ballots.filter(b=>vmap[b.id]&&Object.keys(b.picks||{}).length).sort((a,b)=>b.ts-a.ts);
-  $('#resBallots').innerHTML=bl.length?bl.map(b=>{const v=vmap[b.id];return `<div class="bl"><div class="bl-h"><div><b>${esc(v.name)}</b> <span style="color:var(--dim);font-size:.85rem">· ${esc(v.dept)}</span></div><div style="display:flex;gap:8px;align-items:center">${b.confirmed?'<span class="st approved">אישר/ה</span>':'<span class="st pending">טיוטה</span>'}<span class="role${v.role==='ceo'?' ceo':''}">${v.role==='ceo'?'מנכ״ל/ית':'עובד/ת'}</span><span style="color:var(--dim);font-size:.8rem">${fmtTs(b.ts)}</span></div></div><ul>${CATS.map(c=>(b.picks||{})[c.k]?`<li><span class="lat">${esc(c.en)}</span> · ${esc((nm[b.picks[c.k]]||{}).title||'(נמחקה)')}</li>`:'').join('')}</ul></div>`}).join(''):'<div class="empty">עוד לא נשלחו פתקים.</div>';
+  $('#resBallots').innerHTML=bl.length?bl.map(b=>{const v=vmap[b.id];return `<div class="bl"><div class="bl-h"><div><b>${esc(v.name)}</b> <span style="color:var(--dim);font-size:.85rem">· ${esc(v.dept)}</span></div><div style="display:flex;gap:8px;align-items:center">${b.confirmed?'<span class="st approved">אישר/ה</span>':'<span class="st pending">טיוטה</span>'}<span class="role${v.role==='ceo'?' ceo':''}">${v.role==='ceo'?'מנכ״ל/ית':'עובד/ת'}</span><span style="color:var(--dim);font-size:.8rem">${fmtTs(b.ts)}</span></div></div><ul>${ballotSteps(null).map(c=>{const id=bPick(b.picks,c,nm);return id?`<li><span class="lat"${c.heb?HEB_STYLE:''}>${esc(c.en)}</span> · ${esc((nm[id]||{}).title||'(נמחקה)')}</li>`:''}).join('')}</ul></div>`}).join(''):'<div class="empty">עוד לא נשלחו פתקים.</div>';
 }
 $('#resTabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;$$('#resTabs .tab').forEach(x=>x.classList.toggle('on',x===b));$('#resScore').hidden=b.dataset.t!=='score';$('#resBallots').hidden=b.dataset.t!=='ballots'});
 $('#nomFilter').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;nomFilt=b.dataset.f;renderAdmin()});
@@ -1056,8 +1077,8 @@ function nomsCSV(){
 }
 function votersCSV(){
   const bmap=Object.fromEntries(DB.ballots.map(b=>[b.id,b])),nmap=Object.fromEntries(DB.noms.map(n=>[n.id,n]));
-  const head=['שם','שם משתמש','מחלקה','תפקיד','סטטוס הצבעה','התחיל','אישר',...CATS.map(c=>c.en)];
-  const rows=DB.voters.map(v=>{const b=bmap[v.id]||{};return [v.name,v.user,v.dept,v.role==='ceo'?'מנכ״ל/ית':'עובד/ת',!bmap[v.id]?'לא הצביע/ה':b.confirmed?'אישר/ה':'בתהליך',fmtTs(b.startedAt),fmtTs(b.confirmedAt),...CATS.map(c=>{const id=(b.picks||{})[c.k];return id?((nmap[id]||{}).title||id):''})]});
+  const BS=ballotSteps(null);const head=['שם','שם משתמש','מחלקה','תפקיד','סטטוס הצבעה','התחיל','אישר',...BS.map(c=>c.title||c.en)];
+  const rows=DB.voters.map(v=>{const b=bmap[v.id]||{};return [v.name,v.user,v.dept,v.role==='ceo'?'מנכ״ל/ית':'עובד/ת',!bmap[v.id]?'לא הצביע/ה':b.confirmed?'אישר/ה':'בתהליך',fmtTs(b.startedAt),fmtTs(b.confirmedAt),...BS.map(c=>{const id=bPick(b.picks,c,nmap);return id?((nmap[id]||{}).title||id):''})]});
   return '﻿'+[head,...rows].map(r=>r.map(csvCell).join(',')).join('\r\n');
 }
 const safeName=s=>String(s||'').replace(/[\\/:*?"<>|\x00-\x1f]/g,'').replace(/\s+/g,' ').trim().slice(0,60)||'ללא-שם';
