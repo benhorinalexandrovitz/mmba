@@ -236,7 +236,8 @@ begin
   for k, val in select * from jsonb_each_text(coalesce(p_picks,'{}'::jsonb)) loop
     n := null;
     select * into n from mmba_noms where id::text = val and status = 'approved' and deleted_at is null
-      and (cat = k or (cat = 'commendation' and k = 'commendation:' || dept));
+      and (cat = k or (cat = 'commendation' and (k = 'commendation:' || dept
+           or (k = 'commendation:צוותים' and dept in ('צוות אייל','צוות שוק ההון')))));
     if n.id is null then continue; end if;
     -- אי אפשר להצביע למועמדות של המחלקה שלך, בשום קטגוריה
     if n.dept = v.dept or n.joint ? v.dept then continue; end if;

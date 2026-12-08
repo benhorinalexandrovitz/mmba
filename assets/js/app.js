@@ -6,7 +6,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hoverless=matchMedia('(hover:none)').matches;
 const pad=n=>String(n).padStart(2,'0');
-const APP_VERSION='08.12.2026 10:12';
+const APP_VERSION='08.12.2026 10:19';
 addEventListener('error',e=>{try{const t=document.getElementById('toast');if(t&&e.message&&!/ResizeObserver|Script error/.test(e.message)){t.textContent='שגיאה בדף: '+e.message;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),6000)}}catch(x){}});
 addEventListener('unhandledrejection',e=>{console.error(e.reason)});
 
@@ -44,7 +44,7 @@ const CATS=[
  {k:'collab',en:'CollaBHA',he:'שת״פ ממומן',d:'שיתוף פעולה ממומן עם גוף תקשורת מוביל, כמו כנס, מתחם תוכן או פרויקט מיוחד, שיצר באז והשפעה ללקוח.',joint:true},
  {k:'probono',en:'Heart of Gold',he:'פרו בונו. המהלך שנעשה מהלב',d:'מהלך עבור לקוח בהתנדבות. מגישים מהלך שלם, לא אייטם בודד.',joint:false},
  {k:'surprise',en:'Rising Star',he:'ההפתעה של השנה',d:'פרגון לצעירים: פעולה שעשה יועץ או יועצת בחצי השנה הראשונה שלהם במשרד.',joint:false},
- {k:'commendation',en:'צל״ש מחלקתי',he:'הצוותים שעושים את ההבדל',d:'כל מחלקה יכולה להגיש עד שלושה מהלכים (צוות אייל וצוות שוק ההון: עד שניים כל אחד). בהצבעה כל מחלקה היא קטגוריה נפרדת: בוחרים את המהלך המצטיין של כל מחלקה, חוץ מהמחלקה שלך.',joint:false,heb:true}
+ {k:'commendation',en:'צל״ש מחלקתי',he:'הצוותים שעושים את ההבדל',d:'כל מחלקה יכולה להגיש עד שלושה מהלכים (צוות אייל וצוות שוק ההון: עד שניים כל אחד). בהצבעה כל מחלקה היא קטגוריה נפרדת, וצוות אייל וצוות שוק ההון מתחרים יחד בקטגוריית צל״ש צוותים. לא מצביעים למחלקה או לצוות שלך.',joint:false,heb:true}
 ];
 const CAT=Object.fromEntries(CATS.map(c=>[c.k,c]));
 const DEPTS=['מחלקת צרכנות ומשפיענים','מחלקה ציבורית','מחלקת אסטרטגיה ודיגיטל','מחלקת סושיאל ווידאו','מחלקת אימפקט','מחלקה עסקית','צוות אייל','צוות שוק ההון'];
@@ -547,27 +547,36 @@ $('#nomAgain').addEventListener('click',()=>{swapPanels($('#nomDone'),$('#nomFor
 // צל״ש מחלקתי מוצג בהצבעה כקטגוריה נפרדת לכל מחלקה/צוות: מפתח הבחירה הוא commendation:<מחלקה>
 const COMM='commendation';
 const shortDept=d=>d.replace(/^מחלק(?:ת|ה)\s+/,'');
+// צוות אייל וצוות שוק ההון מתחרים יחד בקטגוריה אחת: "צל״ש מחלקתי צוותים"
+const TEAM_GROUP='צוותים',TEAM_DEPTS=['צוות אייל','צוות שוק ההון'];
+const commKey=d=>COMM+':'+(TEAM_DEPTS.includes(d)?TEAM_GROUP:d);
 function ballotSteps(exclDept){
-  const L=live().filter(n=>n.cat===COMM&&n.status==='approved');
+  const L=live().filter(n=>n.cat===COMM&&n.status==='approved'&&n.dept!==exclDept);
   const out=[];
   for(const c of CATS){
     if(c.k!==COMM){out.push({...c,cat:c.k});continue}
-    const depts=[...DEPTS,...new Set(L.map(n=>n.dept).filter(d=>!DEPTS.includes(d)))];
-    for(const d of depts){if(d===exclDept||!L.some(n=>n.dept===d))continue;
-      out.push({...c,k:COMM+':'+d,cat:COMM,dept:d,en:'צל״ש '+shortDept(d),title:'צל״ש מחלקתי · '+d,he:'בחרו את המהלך המצטיין של '+d})}
+    const depts=[...DEPTS.filter(d=>!TEAM_DEPTS.includes(d)),...new Set(L.map(n=>n.dept).filter(d=>!DEPTS.includes(d)))];
+    for(const d of depts){if(!L.some(n=>n.dept===d))continue;
+      out.push({...c,k:COMM+':'+d,cat:COMM,dept:d,depts:[d],en:'צל״ש '+shortDept(d),title:'צל״ש מחלקתי · '+d,he:'בחרו את המהלך המצטיין של '+d})}
+    if(L.some(n=>TEAM_DEPTS.includes(n.dept)))
+      out.push({...c,k:COMM+':'+TEAM_GROUP,cat:COMM,dept:TEAM_GROUP,depts:TEAM_DEPTS,en:'צל״ש צוותים',title:'צל״ש מחלקתי צוותים',he:'בחרו את המהלך המצטיין מבין '+TEAM_DEPTS.join(' ו')});
   }
   return out;
 }
-// הבחירה של פתק בשלב מסוים (כולל פתקים ישנים עם בחירת צל״ש אחת בלי מחלקה)
-const bPick=(picksObj,s,nm)=>{const p=picksObj||{};if(p[s.k])return p[s.k];
-  if(s.dept&&p[COMM]){const n=(nm?nm[p[COMM]]:DB.noms.find(x=>x.id===p[COMM]));if(n&&n.dept===s.dept)return p[COMM]}return null};
-function migratePicks(p){p={...(p||{})};if(p[COMM]){const n=DB.noms.find(x=>x.id===p[COMM]);if(n&&!p[COMM+':'+n.dept])p[COMM+':'+n.dept]=p[COMM];delete p[COMM]}return p}
+// הבחירה של פתק בשלב מסוים (כולל פתקים בפורמט קודם: בחירת צל״ש אחת, או צל״ש לכל צוות בנפרד)
+const bPick=(picksObj,s,nm)=>{const p=picksObj||{};if(p[s.k])return p[s.k];if(!s.depts)return null;
+  for(const d of s.depts)if(p[COMM+':'+d])return p[COMM+':'+d];
+  if(p[COMM]){const n=(nm?nm[p[COMM]]:DB.noms.find(x=>x.id===p[COMM]));if(n&&s.depts.includes(n.dept))return p[COMM]}return null};
+function migratePicks(p){p={...(p||{})};
+  if(p[COMM]){const n=DB.noms.find(x=>x.id===p[COMM]);if(n&&!p[commKey(n.dept)])p[commKey(n.dept)]=p[COMM];delete p[COMM]}
+  for(const d of TEAM_DEPTS){const k=COMM+':'+d;if(p[k]){if(!p[commKey(d)])p[commKey(d)]=p[k];delete p[k]}}
+  return p}
 let VS=[];
 let voter=null,picks={},step=0,wzMode='step',saveT=null,confirmed=false;
 const myBallot=()=>DB.ballots.find(b=>b.id===voter.id);
 // own department: greyed out everywhere; in צל״ש it is hidden altogether
 const isOwn=(c,n)=>n.dept===voter.dept||(n.joint||[]).includes(voter.dept);
-const choosable=c=>live().filter(n=>n.cat===(c.cat||c.k)&&n.status==='approved'&&(!c.dept||n.dept===c.dept)&&!((c.cat||c.k)===COMM&&isOwn(c,n)));
+const choosable=c=>live().filter(n=>n.cat===(c.cat||c.k)&&n.status==='approved'&&(!c.depts||c.depts.includes(n.dept))&&!((c.cat||c.k)===COMM&&isOwn(c,n)));
 function voteView(){
   banners();
   if(B.sb){if(!sbCreds)voter=null}
@@ -940,7 +949,7 @@ function renderResults(){
   const vmap=Object.fromEntries(DB.voters.map(v=>[v.id,v]));
   const nmR=Object.fromEntries(DB.noms.map(n=>[n.id,n]));
   $('#resScore').innerHTML=ballotSteps(null).map(c=>{
-    const ns=live().filter(n=>n.cat===c.cat&&n.status==='approved'&&(!c.dept||n.dept===c.dept));
+    const ns=live().filter(n=>n.cat===c.cat&&n.status==='approved'&&(!c.depts||c.depts.includes(n.dept)));
     let eT=0,cT=0;const e={},k={};
     for(const b of DB.ballots){const v=vmap[b.id];if(!v||!b.confirmed)continue;const p=bPick(b.picks,c,nmR);if(!p)continue;if(v.role==='ceo'){k[p]=(k[p]||0)+1;cT++}else{e[p]=(e[p]||0)+1;eT++}}
     const rows=ns.map(n=>{const es=eT?(e[n.id]||0)/eT:0,cs=cT?(k[n.id]||0)/cT:0;return {n,ev:e[n.id]||0,cv:k[n.id]||0,es,cs,score:(es+cs)/(((eT?1:0)+(cT?1:0))||1)}}).sort((a,b)=>b.score-a.score);
