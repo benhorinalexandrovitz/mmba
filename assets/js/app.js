@@ -6,7 +6,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hoverless=matchMedia('(hover:none)').matches;
 const pad=n=>String(n).padStart(2,'0');
-const APP_VERSION='08.12.2026 10:19';
+const APP_VERSION='10.12.2026 11:36';
 addEventListener('error',e=>{try{const t=document.getElementById('toast');if(t&&e.message&&!/ResizeObserver|Script error/.test(e.message)){t.textContent='שגיאה בדף: '+e.message;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),6000)}}catch(x){}});
 addEventListener('unhandledrejection',e=>{console.error(e.reason)});
 
@@ -1152,6 +1152,22 @@ async function exportPDF(){
 $('#pdfClose').addEventListener('click',()=>{$('#pdfReady').hidden=true;$('#pdfGo').hidden=false;$('#printArea').innerHTML=''});
 $$('.pdf-btn').forEach(b=>b.addEventListener('click',exportPDF));
 addEventListener('afterprint',()=>{$('#printArea').innerHTML=''});
+// ---------- ייצוא התוצאות ל־PDF (אותו תצוגה של "ניקוד משוקלל", בגרסה בהירה להדפסה) ----------
+function exportResultsPDF(){
+  if(B.server){toast('ייצוא PDF זמין באתר עצמו (ב־GitHub). בתצוגה המקדימה הדפדפן חוסם הדפסה.');return}
+  renderResults();
+  const vm=Object.fromEntries(DB.voters.map(v=>[v.id,v]));
+  const conf=DB.ballots.filter(b=>b.confirmed&&vm[b.id]),ceo=conf.filter(b=>vm[b.id].role==='ceo').length;
+  const pend=DB.ballots.filter(b=>!b.confirmed&&vm[b.id]&&Object.keys(b.picks||{}).length).length;
+  $('#printArea').innerHTML=`<header class="ph"><img src="${$('.brand img').src}" alt=""><div><b>ממב״א 2026 · תוצאות ההצבעה</b><span>הופק ב־${fmtTs(Date.now())} · ${conf.length} הצבעות שאושרו (${conf.length-ceo} עובדים, ${ceo} מנכ״לים) מתוך ${DB.voters.length} מצביעים${pend?` · ${pend} עדיין באמצע הצבעה ולא נספרו`:''}</span></div></header>
+    <p class="pr-note">ניקוד משוקלל: 50% מנתח קולות העובדים + 50% מנתח קולות המנכ״לים בכל קטגוריה. נספרות רק הצבעות שאושרו. ★ מסמן את המוביל/ה בכל קטגוריה.</p>
+    <div class="pres">${$('#resScore').innerHTML}</div>`;
+  $$('#printArea .pres > p.note').forEach(x=>x.remove());
+  logEvent('ייצוא תוצאות ל־PDF',{who:'מנהל',details:`${conf.length} הצבעות שאושרו`});
+  const t0=document.title;document.title=`ממב״א 2026 – תוצאות – ${new Date().toLocaleDateString('he-IL').replace(/\./g,'-')}`;window.print();setTimeout(()=>{document.title=t0},1000);
+}
+$$('.res-pdf-btn').forEach(b=>b.addEventListener('click',exportResultsPDF));
+
 
 /* ---------- homepage text editing with version history ---------- */
 let editing=false,dirty=false;

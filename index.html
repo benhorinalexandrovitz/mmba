@@ -756,6 +756,23 @@ tr.row-del td{opacity:.72}
   #printArea .pn-links a{color:#8a6d34}
   #printArea .pn-imgs{display:grid;grid-template-columns:repeat(2,62px);gap:4px;flex:none;align-content:start}
   #printArea .pn-imgs img{width:62px;height:46px;object-fit:cover;border-radius:3px;border:1px solid #ddd}
+  #printArea .pr-note{font-size:8.5pt;color:#555;margin:0 0 8px}
+  #printArea .pres .res-cat{background:#fff!important;border:1px solid #d9cfbd;border-radius:6px;padding:8px 12px;margin:0 0 8px;break-inside:avoid}
+  #printArea .pres .res-cat h3{color:#8a6d34!important;font-size:12pt;margin:0 0 2px}
+  #printArea .pres .rc-sub{color:#666!important;font-size:8pt;margin-bottom:4px}
+  #printArea .pres .res-row{grid-template-columns:minmax(0,1.5fr) minmax(0,2fr) 48px!important;gap:10px;padding-block:4px;border-top:1px solid #eee}
+  #printArea .pres .res-row .nm b{font-size:9.5pt;color:#111;white-space:normal}
+  #printArea .pres .res-row .nm small{color:#666;font-size:7.5pt}
+  #printArea .pres .bars{gap:2px}
+  #printArea .pres .bars div{color:#666;font-size:7pt}
+  #printArea .pres .bars div span{width:64px}
+  #printArea .pres .bars i{height:5px;-webkit-print-color-adjust:exact;print-color-adjust:exact;transition:none}
+  #printArea .pres .bars .e i{background:#c9a35a!important}
+  #printArea .pres .bars .c i{background:#b3123a!important}
+  #printArea .pres .score{color:#111!important;font-size:11pt}
+  #printArea .pres .res-row.lead .score{color:#8a6d34!important;font-weight:700}
+  #printArea .pres .res-row.lead .nm b::before{color:#c9a35a}
+  #printArea .pres .empty{color:#888;font-size:8.5pt;border:0;padding:4px 0}
 }
 
 .app-ver{font-size:.78rem;color:var(--dim);margin-right:8px;font-variant-numeric:tabular-nums}
@@ -1372,7 +1389,7 @@ html.modal-open{overflow:hidden}
             <div class="tbl-wrap"><table><thead><tr><th>שם</th><th>שם משתמש</th><th>מחלקה</th><th>תפקיד</th><th>סטטוס הצבעה</th><th>זמן הצבעה</th><th></th></tr></thead><tbody id="voterRows"></tbody></table></div>
           </div>
           <div class="apane" id="p-results">
-            <h2>הצבעות ותוצאות</h2><p class="sub">ניקוד משוקלל: 50% מנתח קולות העובדים + 50% מנתח קולות המנכ״לים בכל קטגוריה.</p>
+            <div class="pane-head"><div><h2>הצבעות ותוצאות</h2><p class="sub">ניקוד משוקלל: 50% מנתח קולות העובדים + 50% מנתח קולות המנכ״לים בכל קטגוריה.</p></div><button class="btn small solid res-pdf-btn" type="button">ייצוא התוצאות ל־PDF</button></div>
             <div class="hall-ctrl" style="margin-bottom:16px"><div class="tabs" id="resTabs"><button class="tab on" data-t="score">ניקוד משוקלל</button><button class="tab" data-t="ballots">כל הפתקים</button></div></div>
             <div id="resScore"></div>
             <div id="resBallots" class="ballots" hidden></div>
@@ -1428,7 +1445,7 @@ html.modal-open{overflow:hidden}
 </footer>
 
 <script src="assets/js/supabase.js?v=2.118.0" defer></script>
-<script src="assets/js/app.js?v=a9b3f12662" defer></script>
+<script src="assets/js/app.js?v=298f3372ef" defer></script>
 
 </body>
 </html>
